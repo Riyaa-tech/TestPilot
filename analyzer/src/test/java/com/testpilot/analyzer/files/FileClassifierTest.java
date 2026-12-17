@@ -2,6 +2,8 @@ package com.testpilot.analyzer.files;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -31,5 +33,19 @@ class FileClassifierTest {
     })
     void classifiesByConvention(String path, FileCategory expected) {
         assertThat(FileClassifier.classify(path)).isEqualTo(expected);
+    }
+
+    @Test
+    void explicitTestFoldersOverrideConventions() {
+        // JFreeChart layout: production code in source/, tests in tests/.
+        var layout = new SourceLayout(List.of("./tests/"));
+        assertThat(FileClassifier.classify("tests/org/jfree/chart/ChartTest.java")).isEqualTo(FileCategory.JAVA_MAIN);
+        assertThat(FileClassifier.classify("tests/org/jfree/chart/ChartTest.java", layout))
+            .isEqualTo(FileCategory.JAVA_TEST);
+        assertThat(FileClassifier.classify("source/org/jfree/chart/Chart.java", layout))
+            .isEqualTo(FileCategory.JAVA_MAIN);
+        // Only whole folder names match: "tests-old/" is not "tests/".
+        assertThat(FileClassifier.classify("tests-old/X.java", layout)).isEqualTo(FileCategory.JAVA_MAIN);
+        assertThat(FileClassifier.classify("pom.xml", layout)).isEqualTo(FileCategory.BUILD_FILE);
     }
 }

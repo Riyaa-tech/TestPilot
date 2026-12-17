@@ -32,6 +32,11 @@ public final class FileClassifier {
     }
 
     public static FileCategory classify(String path) {
+        return classify(path, SourceLayout.CONVENTIONAL);
+    }
+
+    /** Like {@link #classify(String)}, but files inside the layout's explicit test folders are tests. */
+    public static FileCategory classify(String path, SourceLayout layout) {
         String fileName = path.substring(path.lastIndexOf('/') + 1);
         String lower = path.toLowerCase(Locale.ROOT);
 
@@ -44,9 +49,11 @@ public final class FileClassifier {
             return FileCategory.CI_CONFIG;
         }
 
-        boolean isTestSourceSet = false;
+        boolean isTestSourceSet;
         var matcher = SOURCE_SET.matcher(path);
-        if (matcher.matches()) {
+        if (layout.isInTestRoot(path)) {
+            isTestSourceSet = true;
+        } else if (matcher.matches()) {
             isTestSourceSet = matcher.group(1).toLowerCase(Locale.ROOT).contains("test");
         } else {
             // Non-standard layout: fall back to "is there a test folder in the path?"

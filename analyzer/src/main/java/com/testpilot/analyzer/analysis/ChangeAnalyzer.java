@@ -5,6 +5,7 @@ import com.testpilot.analyzer.files.FileCategory;
 import com.testpilot.analyzer.files.FileChange;
 import com.testpilot.analyzer.files.FileClassifier;
 import com.testpilot.analyzer.files.FileDiffer;
+import com.testpilot.analyzer.files.SourceLayout;
 import com.testpilot.analyzer.graph.DependencyGraph;
 import com.testpilot.analyzer.graph.DependencyGraphBuilder;
 import com.testpilot.analyzer.graph.ProjectIndex;
@@ -45,13 +46,22 @@ public final class ChangeAnalyzer {
 
     private final JavaSourceParser parser = new JavaSourceParser();
     private final Map<String, ParseResult> parseCache = new HashMap<>();
+    private final SourceLayout layout;
+
+    public ChangeAnalyzer() {
+        this(SourceLayout.CONVENTIONAL);
+    }
+
+    public ChangeAnalyzer(SourceLayout layout) {
+        this.layout = layout;
+    }
 
     public ChangeAnalysis analyze(ProjectSnapshot base, ProjectSnapshot head) {
         long started = System.nanoTime();
         List<ParseProblem> problems = new ArrayList<>();
 
         // 1. Changed files.
-        List<FileChange> fileChanges = FileDiffer.diff(base, head);
+        List<FileChange> fileChanges = FileDiffer.diff(base, head, layout);
 
         // 2. Parse every Java file of the head version (needed for the dependency graph).
         Map<String, JavaFileModel> headFiles = parseAll(head, problems);
@@ -143,7 +153,7 @@ public final class ChangeAnalyzer {
     private Map<String, JavaFileModel> parseAll(ProjectSnapshot snapshot, List<ParseProblem> problems) {
         Map<String, JavaFileModel> files = new TreeMap<>();
         for (String path : snapshot.paths()) {
-            if (isJava(FileClassifier.classify(path))) {
+            if (isJava(FileClassifier.classify(path, layout))) {
                 parseOne(snapshot, path, problems).ifPresent(model -> files.put(path, model));
             }
         }
@@ -155,7 +165,7 @@ public final class ChangeAnalyzer {
         String cacheKey = path + "@" + snapshot.contentId(path);
         ParseResult result = parseCache.computeIfAbsent(cacheKey, key -> {
             String source = snapshot.readText(path).orElse("");
-            SourceSet sourceSet = FileClassifier.classify(path) == FileCategory.JAVA_TEST ? SourceSet.TEST : SourceSet.MAIN;
+            SourceSet sourceSet = FileClassifier.classify(path, layout) == FileCategory.JAVA_TEST ? SourceSet.TEST : SourceSet.MAIN;
             return parser.parse(path, source, sourceSet);
         });
         if (!result.isOk()) {

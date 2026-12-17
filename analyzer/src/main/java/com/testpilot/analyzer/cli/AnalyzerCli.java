@@ -2,6 +2,7 @@ package com.testpilot.analyzer.cli;
 
 import com.testpilot.analyzer.analysis.ChangeAnalysis;
 import com.testpilot.analyzer.analysis.ChangeAnalyzer;
+import com.testpilot.analyzer.files.SourceLayout;
 import com.testpilot.analyzer.snapshot.DirectorySnapshot;
 import com.testpilot.analyzer.snapshot.GitCommitSnapshot;
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.eclipse.jgit.api.Git;
 import tools.jackson.databind.SerializationFeature;
@@ -33,6 +35,7 @@ public final class AnalyzerCli {
         Options:
           --out <file>   write JSON to a file instead of standard output
           --pretty       indent the JSON
+          --test-dirs <a,b>  extra test source folders for non-standard layouts (e.g. tests)
         """;
 
     /** Output wrapper: the analyzer version is recorded with every result (dataset provenance). */
@@ -68,18 +71,21 @@ public final class AnalyzerCli {
             return 2;
         }
 
+        var layout = new SourceLayout(options.containsKey("--test-dirs")
+            ? List.of(options.get("--test-dirs").split(",")) : List.of());
+
         try {
             ChangeAnalysis analysis;
             if (gitMode) {
                 try (Git git = Git.open(Path.of(options.get("--repo")).toFile())) {
                     var base = GitCommitSnapshot.at(git.getRepository(), options.get("--base"));
                     var head = GitCommitSnapshot.at(git.getRepository(), options.get("--head"));
-                    analysis = new ChangeAnalyzer().analyze(base, head);
+                    analysis = new ChangeAnalyzer(layout).analyze(base, head);
                 }
             } else {
                 Path baseDir = Path.of(options.get("--base-dir"));
                 Path headDir = Path.of(options.get("--head-dir"));
-                analysis = new ChangeAnalyzer().analyze(
+                analysis = new ChangeAnalyzer(layout).analyze(
                     new DirectorySnapshot(baseDir, baseDir.toString()), new DirectorySnapshot(headDir, headDir.toString()));
             }
 

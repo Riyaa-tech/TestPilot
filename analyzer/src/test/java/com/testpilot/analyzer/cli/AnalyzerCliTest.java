@@ -43,6 +43,37 @@ class AnalyzerCliTest {
     }
 
     @Test
+    void testDirsOptionFindsTestsInNonStandardFolders() throws Exception {
+        // Layout like JFreeChart: source/ and tests/ instead of src/main/java and src/test/java.
+        String test = """
+            package p;
+            import org.junit.jupiter.api.Test;
+            class CalcTest { @Test void adds() { new Calc().add(1, 2); } }
+            """;
+        for (String version : new String[] {"base", "head"}) {
+            Path root = temp.resolve(version);
+            Files.createDirectories(root.resolve("source/p"));
+            Files.createDirectories(root.resolve("tests/p"));
+            String body = version.equals("base") ? "a + b" : "a - b";
+            Files.writeString(root.resolve("source/p/Calc.java"),
+                "package p; public class Calc { public int add(int a, int b) { return " + body + "; } }");
+            Files.writeString(root.resolve("tests/p/CalcTest.java"), test);
+        }
+
+        assertThat(impactedTests(new String[0])).isEmpty();
+        assertThat(impactedTests(new String[] {"--test-dirs", "tests"})).hasSize(1);
+    }
+
+    private JsonNode impactedTests(String[] extra) throws Exception {
+        Path out = temp.resolve("layout.json");
+        var args = new java.util.ArrayList<>(java.util.List.of("--base-dir", temp.resolve("base").toString(),
+            "--head-dir", temp.resolve("head").toString(), "--out", out.toString()));
+        args.addAll(java.util.List.of(extra));
+        assertThat(AnalyzerCli.run(args.toArray(String[]::new), System.out, System.err)).isZero();
+        return JsonMapper.builder().build().readTree(Files.readString(out)).at("/analysis/impactedTests");
+    }
+
+    @Test
     void wrongArgumentsPrintUsageAndExitWithCode2() {
         var err = new ByteArrayOutputStream();
         int exit = AnalyzerCli.run(new String[] {"--repo", "x"}, System.out,

@@ -25,6 +25,10 @@ public final class FileDiffer {
     }
 
     public static List<FileChange> diff(ProjectSnapshot base, ProjectSnapshot head) {
+        return diff(base, head, SourceLayout.CONVENTIONAL);
+    }
+
+    public static List<FileChange> diff(ProjectSnapshot base, ProjectSnapshot head, SourceLayout layout) {
         var allPaths = new TreeSet<String>();
         allPaths.addAll(base.paths());
         allPaths.addAll(head.paths());
@@ -33,7 +37,7 @@ public final class FileDiffer {
         for (String path : allPaths) {
             boolean inBase = base.paths().contains(path);
             boolean inHead = head.paths().contains(path);
-            FileCategory category = FileClassifier.classify(path);
+            FileCategory category = FileClassifier.classify(path, layout);
 
             if (inBase && inHead) {
                 if (!Objects.equals(base.contentId(path), head.contentId(path))) {
