@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "TestPilot research pipeline: dataset building, features, splits, experiments"
 requires-python = ">=3.12"
 dependencies = [
+    "numpy>=2.0",
     "pandas>=2.2",
     "pyarrow>=18",
 ]
