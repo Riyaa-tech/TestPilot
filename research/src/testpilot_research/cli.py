@@ -79,7 +79,9 @@ def _rtptorrent(args: argparse.Namespace) -> int:
 
     from testpilot_research.sources import rtptorrent, tcpci
 
-    frames = [rtptorrent.load_project(p) for p in rtptorrent.project_folders(Path(args.root))]
+    root = Path(args.root)
+    commits = rtptorrent.read_commits(root)
+    frames = [rtptorrent.load_project(p, commits) for p in rtptorrent.project_folders(root)]
     runs = pd.concat(frames, ignore_index=True)
     out = processed_dir("rtptorrent")
     out.mkdir(parents=True, exist_ok=True)

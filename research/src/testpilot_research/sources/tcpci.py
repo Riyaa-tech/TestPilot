@@ -83,6 +83,7 @@ def load_project(folder: Path) -> pd.DataFrame:
         "project": project,
         "build_id": exe["build"].astype(str),
         "build_time": exe["build"].map(builds["build_time"]),
+        "build_seq": exe["build"].map(builds["build_time"].rank(method="dense")).astype("Int64"),
         "commit_sha": exe["build"].map(builds["commit_sha"]),
         "test_class": exe["test"].map(names),
         "outcome": exe["verdict"].map(lambda v: "passed" if v == 0 else "failed"),
@@ -103,17 +104,17 @@ def load_all(root: Path) -> pd.DataFrame:
 def summarize(runs: pd.DataFrame) -> pd.DataFrame:
     grouped = runs.groupby("project")
     failed = runs[runs["outcome"] == "failed"]
-    summary = pd.DataFrame({
+    counts = pd.DataFrame({
         "builds": grouped["build_id"].nunique(),
         "test_classes": grouped["test_class"].nunique(),
         "executions": grouped.size(),
         "failed_executions": failed.groupby("project").size(),
         "builds_with_failure": failed.groupby("project")["build_id"].nunique(),
-        "first_build": grouped["build_time"].min().dt.date,
-        "last_build": grouped["build_time"].max().dt.date,
         "builds_with_known_commit": runs.dropna(subset=["commit_sha"])
         .groupby("project")["build_id"].nunique(),
-    }).fillna(0)
+    }).fillna(0).astype("int64")
+    summary = counts.assign(first_build=grouped["build_time"].min().dt.date,
+                            last_build=grouped["build_time"].max().dt.date)
     summary["failure_rate"] = (summary["failed_executions"] / summary["executions"]).round(5)
     return summary
 

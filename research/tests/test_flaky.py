@@ -18,3 +18,14 @@ def test_flags_failures_on_a_commit_where_the_test_also_passed():
         _row("4", "def", "Bar", "passed"),  # other commit = other code -> no effect
     ])
     assert list(same_commit_flips(runs)) == [True, False, False, False, False, False]
+
+
+def test_mass_failure_builds_are_flagged():
+    from testpilot_research.flaky import mass_failure_builds
+
+    runs = pd.DataFrame([
+        _row("1", "a", "A", "failed"), _row("1", "a", "B", "failed"), _row("1", "a", "C", "passed"),
+        _row("2", "b", "A", "failed"), _row("2", "b", "B", "passed"), _row("2", "b", "C", "passed"),
+    ])
+    # build 1: 2/3 failed (> 50%) -> mass failure; build 2: 1/3 -> normal
+    assert list(mass_failure_builds(runs)) == [True, True, True, False, False, False]

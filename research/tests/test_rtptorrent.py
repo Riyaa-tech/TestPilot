@@ -2,42 +2,43 @@ import pandas as pd
 
 from testpilot_research.sources import rtptorrent
 
+COMMITS = pd.DataFrame({
+    "tr_job_id": [11, 12, 21, 21, 31],
+    "git_commit_id": ["aaa", "aaa", "bbb", "ccc", "ddd"],
+})
+
 
 def _write(folder):
     folder.mkdir()
-    slug = folder.name
-    (folder / f"{slug}-full.csv").write_text(
-        "travisBuildId,travisJobId,testName,duration,count,failures,errors,skipped\n"
-        # build 1: job 11 has 2 tests, job 12 only 1 -> keep job 11
-        "1,11,p.ATest,1.5,3,0,0,0\n"
-        "1,11,p.BTest,0.5,2,1,0,0\n"
-        "1,12,p.ATest,9.9,3,3,0,0\n"
-        # build 2: one job; CTest entirely skipped; ATest has an error
-        "2,21,p.ATest,1.0,3,0,1,0\n"
-        "2,21,p.CTest,0.0,2,0,0,2\n")
-    (folder / f"{slug}-builds.csv").write_text(
-        "tr_build_id,git_all_built_commits,gh_build_started_at\n"
-        "1,aaa,2019-01-01 10:00:00 UTC\n"
-        "2,bbb#ccc,2019-01-02 10:00:00 UTC\n")
+    (folder / f"{folder.name}.csv").write_text(
+        "travisJobId,testName,index,duration,count,failures,errors,skipped\n"
+        "11,p.ATest,0,1.5,3,0,0,0\n"      # jobs 11 and 12 tested the same commit (JDK matrix)
+        "11,p.BTest,1,0.5,2,1,0,0\n"
+        "12,p.ATest,0,1.0,3,0,0,0\n"
+        "21,p.ATest,0,1.0,3,0,1,0\n"      # job 21 built two commits; ATest had an error
+        "21,p.CTest,1,0.0,2,0,0,2\n"      # every CTest method skipped
+        "40,p.ATest,0,1.0,3,0,0,0\n")     # job 40: commit unknown
 
 
-def test_load_project_keeps_one_job_and_maps_outcomes(tmp_path):
+def test_load_project(tmp_path):
     _write(tmp_path / "own@proj")
-    runs = rtptorrent.load_project(tmp_path / "own@proj").sort_values(["build_id", "test_class"])
+    runs = rtptorrent.load_project(tmp_path / "own@proj", COMMITS)
+    runs = runs.sort_values(["build_id", "test_class"]).reset_index(drop=True)
 
     assert list(runs["project"].unique()) == ["own/proj"]
-    assert list(zip(runs["build_id"], runs["test_class"], runs["outcome"], strict=True)) == [
-        ("1", "p.ATest", "passed"),   # job 12's failing ATest row was dropped
-        ("1", "p.BTest", "failed"),
-        ("2", "p.ATest", "failed"),   # errors count as failures
-        ("2", "p.CTest", "skipped"),
-    ]
-    assert runs[runs["build_id"] == "1"]["duration_s"].sum() == 2.0
-    assert set(runs[runs["build_id"] == "1"]["commit_sha"]) == {"aaa"}
-    assert runs[runs["build_id"] == "2"]["commit_sha"].isna().all()
+    assert list(runs["outcome"]) == ["passed", "failed", "passed", "failed", "skipped", "passed"]
+    # same commit -> same build_seq (the smallest job id), so a split keeps them together
+    assert list(runs["build_seq"]) == [11, 11, 11, 21, 21, 40]
+    assert list(runs["commit_sha"].fillna("-")) == ["aaa", "aaa", "aaa", "-", "-", "-"]
+    assert list(runs["methods_failed"]) == [0, 1, 0, 1, 0, 0]
+    assert runs["build_time"].isna().all()
 
 
-def test_pick_jobs_breaks_ties_by_lowest_job_id():
-    exe = pd.DataFrame({"travisBuildId": [5, 5], "travisJobId": [52, 51],
-                        "testName": ["a", "b"]})
-    assert rtptorrent.pick_jobs(exe).to_dict() == {5: 51}
+def test_time_split_never_separates_jobs_of_one_commit(tmp_path):
+    from testpilot_research.splits import check_time_split, time_split
+
+    _write(tmp_path / "own@proj")
+    runs = rtptorrent.load_project(tmp_path / "own@proj", COMMITS)
+    split = time_split(runs, fractions=(1 / 3, 1 / 3, 1 / 3), time_col="build_seq")
+    check_time_split(runs, split, time_col="build_seq")
+    assert split[runs["build_id"] == "11"].iloc[0] == split[runs["build_id"] == "12"].iloc[0]

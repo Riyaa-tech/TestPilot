@@ -1,24 +1,25 @@
-"""RTPTorrent (Mattis et al., MSR 2020): real Travis CI test results of open-source Java projects.
+"""RTPTorrent (Mattis et al., MSR 2020): real Travis CI test results of 20 Java projects.
 
-Format, as read by the TCP-CI authors' extractor (``rtp_torrent_extractor.py``) and checked
-against the downloaded files (docs/04):
+Format, from the dataset's own ``readme.md`` and checked on the files (docs/04):
 
-* ``<owner>@<repo>/<owner>@<repo>-full.csv``: one row per (Travis build, Travis job, test class):
-  ``travisBuildId, travisJobId, testName, duration (seconds), count, failures, errors, skipped``.
-* ``<owner>@<repo>/<owner>@<repo>-builds.csv``: ``tr_build_id``, ``git_all_built_commits``
-  (``#``-joined) and ``gh_build_started_at``.
+* ``<owner>@<repo>/<owner>@<repo>.csv``: one row per (Travis **job**, test class):
+  ``travisJobId, testName, index, duration (seconds), count, failures, errors, skipped``.
+  There is **no build id and no timestamp** in it.
+* ``tr_all_built_commits.csv`` (top level): ``tr_job_id, git_commit_id`` (n:m).
+* ``repo/<owner>@<repo>``: bare Git repositories (useful later for running the analyzer).
 
 Conversions:
 
-* One build can have several jobs (e.g. one per JDK). Like TCP-CI, we keep **one job per build**:
-  the job with the most test rows (ties: lowest job id). This keeps ``TEST_RUNS`` at one row per
-  (build, test class) and makes the two datasets comparable.
+* ``build_id`` = Travis job id: the job is the unit the data really records.
+* ``build_seq`` (time order) = the smallest job id among jobs that tested the same commits.
+  Travis hands out job ids in increasing order, so this orders builds in time, and all jobs of one
+  commit (JDK matrix, reruns) share one value, so a time split can never separate them.
 * outcome: ``failed`` if failures + errors > 0, ``skipped`` if every method was skipped, else
-  ``passed``. Method counts are kept (``methods_run``, ``methods_failed``).
-* commit_sha only for single-commit builds (same rule as TCP-CI).
+  ``passed``. Method counts are kept.
+* ``commit_sha`` only when the job tested exactly one commit (same rule as TCP-CI).
 
-Overlap warning: TCP-CI built part of its data *from* RTPTorrent. For a project in both datasets,
-use only one of them (see ``overlap``), otherwise the same runs are counted twice.
+Overlap warning: TCP-CI built part of its data *from* RTPTorrent (keeping one job per build). For
+a project in both datasets use only one of them, or the same runs are counted twice.
 """
 
 from __future__ import annotations
@@ -36,14 +37,7 @@ URL = "https://zenodo.org/records/3610999"
 LICENSE = "cc-by-4.0"
 CITATION = "Mattis, Rein, Dürsch, Hirschfeld. MSR 2020. doi:10.1145/3379597.3387458"
 ARCHIVE_MD5 = "977d338cf061f0a79801f0c9bf942555"
-
-
-def pick_jobs(exe: pd.DataFrame) -> pd.Series:
-    """Job id kept for each build: most test rows, then lowest job id."""
-    sizes = exe.groupby(["travisBuildId", "travisJobId"]).size().rename("rows").reset_index()
-    sizes = sizes.sort_values(["travisBuildId", "rows", "travisJobId"],
-                              ascending=[True, False, True])
-    return sizes.drop_duplicates("travisBuildId").set_index("travisBuildId")["travisJobId"]
+COMMITS_FILE = "tr_all_built_commits.csv"
 
 
 def outcome(failures: pd.Series, errors: pd.Series, skipped: pd.Series,
@@ -54,30 +48,45 @@ def outcome(failures: pd.Series, errors: pd.Series, skipped: pd.Series,
     return result
 
 
-def load_project(folder: Path) -> pd.DataFrame:
+def job_commits(commits: pd.DataFrame, jobs: pd.Index) -> pd.DataFrame:
+    """Per job: ``commit_set`` (sorted, '#'-joined) and ``commit_sha`` (only if exactly one)."""
+    rows = commits[commits["tr_job_id"].isin(jobs)]
+    grouped = rows.groupby("tr_job_id")["git_commit_id"].agg(lambda s: sorted(set(s)))
+    return pd.DataFrame({
+        "commit_set": grouped.map("#".join),
+        "commit_sha": grouped.map(lambda shas: shas[0] if len(shas) == 1 else None),
+    })
+
+
+def build_seq(job_ids: pd.Series, commit_set: pd.Series) -> pd.Series:
+    """Smallest job id among jobs with the same commit set; a job with no known commit stands
+    alone."""
+    group = commit_set.fillna("job:" + job_ids.astype(str))
+    return job_ids.groupby(group).transform("min")
+
+
+def load_project(folder: Path, commits: pd.DataFrame) -> pd.DataFrame:
     slug = folder.name
     project = slug.replace("@", "/", 1)
-    exe = pd.read_csv(folder / f"{slug}-full.csv")
-    builds = pd.read_csv(folder / f"{slug}-builds.csv")
-
-    keep = pick_jobs(exe)
-    exe = exe[exe["travisJobId"] == exe["travisBuildId"].map(keep)]
+    exe = pd.read_csv(folder / f"{slug}.csv",
+                      usecols=["travisJobId", "testName", "duration", "count", "failures",
+                               "errors", "skipped"])
     # A test class can appear twice in one job (e.g. run by two plugins): add them up.
-    exe = exe.groupby(["travisBuildId", "testName"], as_index=False).agg(
-        duration=("duration", "sum"), count=("count", "sum"), failures=("failures", "sum"),
-        errors=("errors", "sum"), skipped=("skipped", "sum"))
+    exe = exe.groupby(["travisJobId", "testName"], as_index=False).sum()
 
-    builds = builds.drop_duplicates("tr_build_id").set_index("tr_build_id")
-    commits = builds["git_all_built_commits"].astype(str)
-    commit_sha = commits.where(~commits.str.contains("#"), None)
-    started = pd.to_datetime(builds["gh_build_started_at"], utc=True)
+    per_job = job_commits(commits, pd.Index(exe["travisJobId"].unique()))
+    jobs = pd.DataFrame({"job": exe["travisJobId"].unique()})
+    jobs["commit_set"] = jobs["job"].map(per_job["commit_set"])
+    jobs["seq"] = build_seq(jobs["job"], jobs["commit_set"])
+    seq = jobs.set_index("job")["seq"]
 
     df = pd.DataFrame({
         "source": SOURCE,
         "project": project,
-        "build_id": exe["travisBuildId"].astype(str),
-        "build_time": exe["travisBuildId"].map(started),
-        "commit_sha": exe["travisBuildId"].map(commit_sha),
+        "build_id": exe["travisJobId"].astype(str),
+        "build_time": pd.Series(pd.NaT, index=exe.index, dtype="datetime64[ns, UTC]"),
+        "build_seq": exe["travisJobId"].map(seq),
+        "commit_sha": exe["travisJobId"].map(per_job["commit_sha"]),
         "test_class": exe["testName"],
         "outcome": outcome(exe["failures"], exe["errors"], exe["skipped"], exe["count"]),
         "methods_run": exe["count"],
@@ -89,20 +98,20 @@ def load_project(folder: Path) -> pd.DataFrame:
     return validate(df, TEST_RUNS)
 
 
+def read_commits(root: Path) -> pd.DataFrame:
+    return pd.read_csv(root / COMMITS_FILE, dtype={"tr_job_id": "int64", "git_commit_id": str})
+
+
 def project_folders(root: Path) -> list[Path]:
-    return sorted(p for p in root.iterdir() if (p / f"{p.name}-full.csv").exists())
-
-
-def overlap(rtp_projects: set[str], tcpci_projects: set[str]) -> set[str]:
-    return rtp_projects & tcpci_projects
+    return sorted(p for p in root.iterdir() if (p / f"{p.name}.csv").exists())
 
 
 def manifest(archive: Path | None) -> Manifest:
     files = [verify(archive, ARCHIVE_MD5)] if archive is not None and archive.exists() else []
     return Manifest(source=SOURCE, title=TITLE, url=URL, license=LICENSE, citation=CITATION,
                     files=files, notes=[
-                        "one job per build: most test rows, then lowest job id (as TCP-CI)",
+                        "build_id = Travis job id (the data has no build ids or timestamps)",
+                        "build_seq = smallest job id among jobs testing the same commits",
                         "failed if failures+errors>0; skipped if all methods skipped",
-                        "duration already in seconds",
-                        "commit_sha only for single-commit builds",
+                        "commit_sha only for single-commit jobs",
                     ])

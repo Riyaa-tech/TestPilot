@@ -10,6 +10,7 @@ def _one_run(**overrides):
         "project": "demo/bank",
         "build_id": "1",
         "build_time": pd.Timestamp("2026-01-01", tz="UTC"),
+        "build_seq": 1,
         "commit_sha": "a" * 40,
         "test_class": "com.bank.AccountTest",
         "outcome": "passed",

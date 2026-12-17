@@ -60,6 +60,8 @@ TEST_RUNS = Table(
         Column("project", "string", doc="owner/repo"),
         Column("build_id", "string", doc="CI job/build identifier within the project"),
         Column("build_time", "datetime64[ns, UTC]", nullable=True, doc="when the build ran"),
+        Column("build_seq", "Int64", doc="build order within the project (equal = same "
+               "point in time); time splits use it because not every source has timestamps"),
         Column("commit_sha", "string", nullable=True, doc="commit the build tested, if known"),
         Column("test_class", "string", doc="fully qualified test class name"),
         Column("outcome", "string", doc="passed | failed | skipped"),

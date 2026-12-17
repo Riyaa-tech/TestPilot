@@ -25,3 +25,18 @@ def same_commit_flips(runs: pd.DataFrame) -> pd.Series:
     in_mixed = pd.MultiIndex.from_frame(runs[KEY]).isin(mixed)
     return pd.Series(in_mixed & (runs["outcome"] == "failed").to_numpy(), index=runs.index,
                      name="flaky_flip")
+
+
+MASS_FAILURE_SHARE = 0.5
+
+
+def mass_failure_builds(runs: pd.DataFrame, share: float = MASS_FAILURE_SHARE) -> pd.Series:
+    """Boolean per row: the row's build had more than ``share`` of its test classes failing.
+
+    Example: 180 of 200 test classes fail in one build -> the build or its environment broke
+    (compile error, dependency outage), not one feature. Any selection catches such a build, so
+    these rows must not be used as per-test fault labels; they are reported separately.
+    """
+    failed_share = (runs["outcome"] == "failed").groupby(
+        [runs["project"], runs["build_id"]]).transform("mean")
+    return (failed_share > share).rename("mass_failure")
