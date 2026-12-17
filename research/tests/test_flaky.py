@@ -1,0 +1,20 @@
+import pandas as pd
+
+from testpilot_research.flaky import same_commit_flips
+
+
+def _row(build, sha, test, outcome):
+    return {"project": "p", "build_id": build, "commit_sha": sha, "test_class": test,
+            "outcome": outcome}
+
+
+def test_flags_failures_on_a_commit_where_the_test_also_passed():
+    runs = pd.DataFrame([
+        _row("1", "abc", "Foo", "failed"),  # Foo flips on commit abc -> flaky
+        _row("2", "abc", "Foo", "passed"),
+        _row("1", "abc", "Bar", "failed"),  # Bar fails in both builds -> real failure
+        _row("2", "abc", "Bar", "failed"),
+        _row("3", None, "Foo", "failed"),   # unknown commit -> never flagged
+        _row("4", "def", "Bar", "passed"),  # other commit = other code -> no effect
+    ])
+    assert list(same_commit_flips(runs)) == [True, False, False, False, False, False]
