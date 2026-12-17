@@ -277,7 +277,7 @@ Legend: ✅ documented, ⚠ partial / limited, ❌ not offered, ❓ not publicly
 
 | # | Paper | Venue | Why it matters | Checked |
 |---|---|---|---|---|
-| D1 | Just, Jalali, Ernst, *Defects4J* | ISSTA 2014. [doi:10.1145/2610384.2628055](https://doi.org/10.1145/2610384.2628055) | Real Java bugs with **fault-revealing tests**. v2.0: 835 bugs, 17 projects (sources differ slightly: 835 vs ~839) | ✅ counts |
+| D1 | Just, Jalali, Ernst, *Defects4J* | ISSTA 2014. [doi:10.1145/2610384.2628055](https://doi.org/10.1145/2610384.2628055) | Real Java bugs with **fault-revealing tests**. v2.0: 835 bugs, 17 projects. *Correction (M4): the current framework (commit 8c16da8) lists **854 active** bugs + 10 deprecated; see docs/04* | ✅ counts |
 | D2 | Saha et al., *Bugs.jar* | MSR 2018. [doi:10.1145/3196398.3196473](https://doi.org/10.1145/3196398.3196473) | 1,158 bugs from 8 Apache Java projects | ✅ counts |
 | D3 | Madeiral et al., *Bears* | SANER 2019 | 251 bugs / 72 projects originally; **only 118 still reproducible (Sep 2023)** because dependencies disappeared ([repo](https://github.com/bears-bugs/bears-benchmark)) — a warning about "dependency rot" | ✅ counts |
 | D4 | Karampatsis & Sutton, *ManySStuBs4J* | MSR 2020 | Large set of single-statement bug fixes; **no test execution** → not directly usable for RTS | Check |
@@ -389,7 +389,7 @@ B1 full suite · B2 static class-level RTS (STARTS-style) · B3 history heuristi
 | Interpretation | Feasible? | Why |
 |---|---|---|
 | **400 projects**, each built, tested, with coverage + history | ❌ **No** | Old commits often no longer build (dependency rot: Bears lost >50% of its bugs). Each project needs manual build fixing. Typical RTS papers use 10–40 projects. |
-| **400 change examples** (commit + full test outcomes + labels) | ✅ **Yes**, comfortably | Defects4J alone has 835 real bugs; mined commits can add hundreds more |
+| **400 change examples** (commit + full test outcomes + labels) | ✅ **Yes**, comfortably | Defects4J alone has 854 active real bugs (current framework; 835 in the v2.0 release); mined commits can add hundreds more |
 | **Training data for ML** | ✅ already much larger | One change × 300 tests = 300 rows. 400 changes ≈ 100k+ (change, test) rows. Public CI datasets add hundreds of thousands more |
 
 Also, per your own rule: **400 near-identical commits from one repository are not 400 independent examples.** We report results **per project**, and count projects as the unit for generalization claims.
@@ -418,7 +418,7 @@ Expect **5–10 domains with 1–4 projects each**. That is enough to *describe*
 
 | Dataset | Source | Projects | Language | Versions / commits | Bugs | Test suites | Coverage | Exec. history | License | Suitability |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Defects4J v2** | [github.com/rjust/defects4j](https://github.com/rjust/defects4j) | 17 | Java | buggy/fixed pairs | 835 | ✅ runnable, fault-revealing tests marked | can compute | ❌ | MIT (tool); projects' own | ✅ **Real-fault evaluation** (reverse the fix = "bug-introducing change") |
+| **Defects4J v2** | [github.com/rjust/defects4j](https://github.com/rjust/defects4j) | 17 | Java | buggy/fixed pairs | 854 active (835 in v2.0; corrected in M4) | ✅ runnable, fault-revealing tests marked | can compute | ❌ | MIT (tool); projects' own | ✅ **Real-fault evaluation** (reverse the fix = "bug-introducing change") |
 | **GitBug-Java** | [arXiv:2402.02961](https://arxiv.org/abs/2402.02961) | (check) | Java | recent bugs | (check) | ✅ reproducible | can compute | ❌ | check | ✅ Newer real faults |
 | **Bugs.jar** | MSR 2018 | 8 | Java | — | 1,158 | ✅ | can compute | ❌ | check | ⚠ Extra real faults; build rot risk |
 | **Bears** | [bears-benchmark](https://github.com/bears-bugs/bears-benchmark) | 72 | Java | — | 251 → 118 reproducible | ✅ | — | ⚠ Travis | check | ⚠ Shrinking |
@@ -780,7 +780,7 @@ I reorganised your milestones so that **the research pipeline starts early**: it
 - Jungwirth, M., Nömmer, R., Stahlbauer, A., Apel, S., Fraser, G. *Predictive Test Optimization Without Historical Failure Data.* arXiv:2611.18574 (preprint).
 - Just, R., Jalali, D., Inozemtseva, L., Ernst, M. D., Holmes, R., Fraser, G. *Are mutants a valid substitute for real faults in software testing?* FSE 2014.
 - Leong, C., Singh, A., Papadakis, M., Le Traon, Y., Micco, J. *Assessing Transition-based Test Selection Algorithms at Google.* ICSE-SEIP 2019.
-- Defects4J (835 bugs / 17 projects in v2.0), Bugs.jar (1,158 bugs / 8 projects), Bears (251 → 118 reproducible) — counts confirmed from the sources linked in Section 4.3.
+- Defects4J (835 bugs / 17 projects in the v2.0 release; the current framework lists 854 active bugs — corrected in M4 after loading the metadata), Bugs.jar (1,158 bugs / 8 projects), Bears (251 → 118 reproducible) — counts confirmed from the sources linked in Section 4.3.
 - Angelopoulos, A. N., Bates, S. *A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification.* arXiv:2107.07511.
 - Product documentation: Develocity PTS (https://docs.gradle.com/develocity/predictive-test-selection), Datadog TIA (https://docs.datadoghq.com/tests/test_impact_analysis/how_it_works/), Azure Pipelines TIA (https://learn.microsoft.com/en-us/vsts/build-release/test/test-impact-analysis), CloudBees Smart Tests (https://cloudbees.com/capabilities/cloudbees-smart-tests), bazel-diff (https://pkg.go.dev/github.com/Tinder/bazel-diff).
 
