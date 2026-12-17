@@ -113,6 +113,20 @@ def checkout(repos: Path, project: str, revision: str, dest: Path) -> None:
         raise RuntimeError(result.stderr.strip()[:300])
 
 
+def apply_patch(folder: Path, patch: Path) -> str | None:
+    """Apply a patch like Defects4J does: try -p1 (git ``a/`` ``b/`` paths), then -p0 (old SVN
+    patches such as Chart's), then -p2. Returns None on success, otherwise the error text."""
+    error = ""
+    for level in ("-p1", "-p0", "-p2"):
+        base = ["patch", level, "-s", "-f", "-d", str(folder), "-i", str(patch)]
+        if _run([*base, "--dry-run"]).returncode == 0:
+            result = _run(base)
+            if result.returncode == 0:
+                return None
+            error = result.stdout.strip()
+    return error or "patch does not apply with -p1, -p0 or -p2"
+
+
 def run_bug(framework: Path, repos: Path, jar: Path, project: str, bug_id: int,
             fixed: str, work: Path) -> BugResult:
     meta = framework / "projects" / project
@@ -123,10 +137,9 @@ def run_bug(framework: Path, repos: Path, jar: Path, project: str, bug_id: int,
     except (RuntimeError, OSError) as error:
         return BugResult(project, bug_id, "checkout_failed", note=str(error)[:300])
     shutil.copytree(base, head, symlinks=True)
-    patched = _run(["patch", "-p1", "-s", "-f", "-d", str(head),
-                    "-i", str(meta / "patches" / f"{bug_id}.src.patch")])
-    if patched.returncode != 0:
-        return BugResult(project, bug_id, "patch_failed", note=patched.stdout.strip()[:300])
+    patched = apply_patch(head, meta / "patches" / f"{bug_id}.src.patch")
+    if patched is not None:
+        return BugResult(project, bug_id, "patch_failed", note=patched[:300])
 
     cmd = ["java", "-Xmx3g", "-jar", str(jar), "--base-dir", str(base), "--head-dir", str(head),
            "--out", str(out)]

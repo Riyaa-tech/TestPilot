@@ -27,3 +27,25 @@ def test_compare_with_no_trigger_found():
     analysis = {"complete": False, "categories": [], "testClasses": [], "impactedTests": []}
     row = compare(analysis, triggers={"p.T"}, relevant=set())
     assert row["trigger_found"] == 0 and row["max_trigger_distance"] is None
+
+
+def test_apply_patch_handles_git_and_svn_style_paths(tmp_path):
+    from testpilot_research.experiments.d4j_static import apply_patch
+
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "A.java").write_text("int x = 1;\n")
+    svn_style = tmp_path / "svn.patch"     # no a/ b/ prefixes -> needs -p0
+    svn_style.write_text("--- src/A.java\n+++ src/A.java\n@@ -1 +1 @@\n-int x = 1;\n+int x = 2;\n")
+    assert apply_patch(tmp_path, svn_style) is None
+    assert (tmp_path / "src" / "A.java").read_text() == "int x = 2;\n"
+
+    git_style = tmp_path / "git.patch"     # a/ b/ prefixes -> -p1
+    git_style.write_text(
+        "--- a/src/A.java\n+++ b/src/A.java\n@@ -1 +1 @@\n-int x = 2;\n+int x = 3;\n")
+    assert apply_patch(tmp_path, git_style) is None
+    assert (tmp_path / "src" / "A.java").read_text() == "int x = 3;\n"
+
+    wrong = tmp_path / "wrong.patch"
+    wrong.write_text(
+        "--- a/src/A.java\n+++ b/src/A.java\n@@ -1 +1 @@\n-int y = 0;\n+int y = 1;\n")
+    assert apply_patch(tmp_path, wrong) is not None
