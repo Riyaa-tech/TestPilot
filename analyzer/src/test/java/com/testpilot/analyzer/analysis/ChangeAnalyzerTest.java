@@ -273,4 +273,33 @@ class ChangeAnalyzerTest {
         assertThat(analysis.parseProblems()).singleElement()
             .satisfies(p -> assertThat(p.path()).isEqualTo(ACCOUNT));
     }
+
+    @Test
+    void junit3TestsThatExtendTestCaseThroughABaseClassAreFound() {
+        // Closure Compiler pattern: AliasTest extends CompilerTestCase extends junit.framework.TestCase,
+        // and AliasTest itself has unannotated public void testXxx() methods.
+        var v1 = InMemorySnapshot.of("v1", java.util.Map.of(
+            "src/main/java/c/Alias.java", "package c; public class Alias { int run() { return 1; } }",
+            "src/test/java/c/CompilerTestCase.java", """
+                package c;
+                import junit.framework.TestCase;
+                public abstract class CompilerTestCase extends TestCase { protected void check() { } }
+                """,
+            "src/test/java/c/AliasTest.java", """
+                package c;
+                public class AliasTest extends CompilerTestCase {
+                    public void testRun() { new Alias().run(); }
+                    public void helper() { }
+                }
+                """));
+        var v2 = v1.with("src/main/java/c/Alias.java", "package c; public class Alias { int run() { return 2; } }");
+
+        ChangeAnalysis analysis = new ChangeAnalyzer().analyze(v1, v2);
+
+        assertThat(analysis.testClasses()).singleElement().satisfies(test -> {
+            assertThat(test.fqn()).isEqualTo("c.AliasTest");
+            assertThat(test.testMethodCount()).isEqualTo(1);
+        });
+        assertThat(analysis.impactedTests()).extracting(TestImpact::testFqn).containsExactly("c.AliasTest");
+    }
 }

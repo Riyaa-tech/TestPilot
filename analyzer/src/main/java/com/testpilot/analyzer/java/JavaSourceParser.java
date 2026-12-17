@@ -113,12 +113,15 @@ public final class JavaSourceParser {
         int testMethods = (int) type.findAll(MethodDeclaration.class).stream()
             .filter(m -> isTestMethod(m, junit3))
             .count();
+        int junit3Style = (int) type.findAll(MethodDeclaration.class).stream()
+            .filter(m -> !isTestMethod(m, false) && isTestMethod(m, true))
+            .count();
 
         boolean isAbstract = type instanceof ClassOrInterfaceDeclaration c && c.isAbstract();
 
         return new TypeModel(
             fqn, name, kindOf(type), isAbstract, annotationNames(type), header(type),
-            members, List.copyOf(supertypes), references, testMethods,
+            members, List.copyOf(supertypes), references, testMethods, junit3Style,
             type.getBegin().map(p -> p.line).orElse(0),
             type.getEnd().map(p -> p.line).orElse(0));
     }
