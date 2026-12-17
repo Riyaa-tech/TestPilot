@@ -5,6 +5,7 @@ Each data source registers a subcommand (added milestone by milestone)::
     tp-data info                 show data folder and what has been processed
     tp-data defects4j --root D   load Defects4J metadata from a defects4j checkout
     tp-data tcpci --root D       load TCP-CI test histories (D = unpacked datasets/ folder)
+    tp-data rtptorrent --root D  load RTPTorrent test histories (D = unpacked folder)
     tp-data discover             screen GitHub Java projects for our own data collection
 """
 
@@ -73,6 +74,30 @@ def _tcpci(args: argparse.Namespace) -> int:
     return 0
 
 
+def _rtptorrent(args: argparse.Namespace) -> int:
+    import pandas as pd
+
+    from testpilot_research.sources import rtptorrent, tcpci
+
+    frames = [rtptorrent.load_project(p) for p in rtptorrent.project_folders(Path(args.root))]
+    runs = pd.concat(frames, ignore_index=True)
+    out = processed_dir("rtptorrent")
+    out.mkdir(parents=True, exist_ok=True)
+    runs.to_parquet(out / "test_runs.parquet", index=False)
+    rtptorrent.manifest(Path(args.archive) if args.archive else None).write(out)
+
+    summary = tcpci.summarize(runs)  # same columns, so the two summaries line up
+    tcpci_file = processed_dir("tcpci") / "test_runs.parquet"
+    if tcpci_file.exists():
+        tcp_projects = set(pd.read_parquet(tcpci_file, columns=["project"])["project"])
+        summary["also_in_tcpci"] = summary.index.isin(tcp_projects)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    summary.to_csv(RESULTS_DIR / "rtptorrent_summary.csv")
+    print(summary.to_string())
+    print(f"\nexecutions: {len(runs)}; projects: {runs['project'].nunique()}")
+    return 0
+
+
 def _discover(args: argparse.Namespace) -> int:
     import pandas as pd
 
@@ -100,6 +125,10 @@ def build_parser() -> argparse.ArgumentParser:
     tcp.add_argument("--root", required=True, help="folder holding one <owner@repo> folder each")
     tcp.add_argument("--archive", help="downloaded archive, to record its verified md5")
     tcp.set_defaults(func=_tcpci)
+    rtp = sub.add_parser("rtptorrent", help="load RTPTorrent real CI test histories")
+    rtp.add_argument("--root", required=True, help="folder holding one <owner@repo> folder each")
+    rtp.add_argument("--archive", help="downloaded package.zip, to record its verified md5")
+    rtp.set_defaults(func=_rtptorrent)
     disc = sub.add_parser("discover", help="screen GitHub Java projects (public metadata only)")
     disc.add_argument("--max-repos", type=int, default=300)
     disc.set_defaults(func=_discover)
