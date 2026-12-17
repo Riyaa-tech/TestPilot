@@ -168,9 +168,77 @@ The JUnit 3 bug matters beyond Defects4J: without the fix, a third of Closure's 
 
 ## 6. Experiment E1 — does static impact find the tests that reveal real bugs?
 
-*Running when this draft was written; results go here.*
+### 6.1 Set-up (simple version)
 
----
+For each of the 854 active Defects4J bugs:
+
+1. **Before** = the fixed program (correct code + Defects4J's tests).
+2. **After** = the fixed program with Defects4J's `src.patch` applied. That patch goes fixed → buggy, so it puts the bug back. Example: if the fix changed `a - b` to `a + b`, the patch changes it back. This acts as "a developer introduces this bug".
+3. Run our analyzer on before → after (`--test-dirs` from Defects4J's `dir-layout.csv`), and compare its selection with:
+   - **trigger tests**: the tests that really fail on the bug. This is the ground truth: was the bug caught?
+   - **`relevant_tests`**: Defects4J's *dynamic* list of test classes that load a changed class when run.
+
+**No circular validation:** the ground truth comes from Defects4J (tests really run), not from our analyzer. Code: `research/src/testpilot_research/experiments/d4j_static.py`; per-bug results: `research/results/e1_d4j_static.csv`; per-project table: `research/results/e1_d4j_summary.csv`.
+
+### 6.2 Results (all 854 bugs, 17 projects)
+
+| Metric | Result |
+|---|---|
+| bugs where **every** trigger test class was selected | **854 / 854 (100%)** |
+| bugs where every dynamic `relevant_tests` class was selected | 851 / 854 (99.6%) |
+| share of all test classes selected — median | **95.0%** |
+| share of all test classes selected — mean | 81.9% |
+| share of test classes that are dynamically relevant — median | **35.9%** |
+| distance from failing test to changed class (farthest trigger) | 1 hop: 507 · 2: 209 · 3: 84 · 4: 42 · 5+: 12 |
+| analyzer time per bug (full parse, no cache) | median 13.6 s |
+
+Per project, the median selected share ranges from **5.4% (Commons Lang)** to **100% (Jackson, JxPath)**. Lang's classes are small, independent utilities. In Jackson almost everything depends on almost everything (a central `ObjectMapper`).
+
+**What this means — in one example.** For a typical Closure bug, static analysis selects ~205 of ~216 test classes, but only a fraction of them actually run the changed code, and usually just 1–2 fail. Static selection is **safe but saves almost nothing**. That is the measured version of the M3 Commons Lang finding (339/341 tests reachable), and it is the gap the risk model (Layer 2) has to close without losing the safety the static layer gives.
+
+**Why does static select so much more than the dynamic list?** Class-level dependencies are coarse. If `FooTest` uses `Foo`, and `Foo` *mentions* `Bar` anywhere (even in a method the test never calls), a change to `Bar` selects `FooTest`. Over 2–4 hops this reaches nearly everything in tightly connected projects.
+
+### 6.3 Where static selection missed something (none were failing tests)
+
+| Bug | Missed relevant class | Cause | Fixable? |
+|---|---|---|---|
+| Cli-16 | `ClassValidatorTest` | the test loads classes **by name** (`"org.apache.commons.cli2.Option"`) through reflection | not by static analysis; this is one reason the full-suite fallback exists |
+| Math-77, Math-86 | `CholeskySolverTest` | the class exists **twice** (`src/test/` and an unused `src/experimental/`); the analyzer kept the wrong copy | yes: read the build's source folders (planned with build parsing in M7) |
+
+### 6.4 Bugs E1 found in our own analyzer (fixed, with regression tests)
+
+E1 was also a strong test of the analyzer. On the way to 854/854 it exposed:
+
+1. JUnit 3 tests that extend `TestCase` through a base class were missed (section 5).
+2. Tests in non-standard folders (`tests/`) were treated as production code (section 5).
+3. **Class names starting with `$`** were dropped: Gson's `$Gson$Types` is used only via static calls, and a "type names start with a capital letter" rule threw those calls away. **Gson-14, 16 and 18 selected 0 tests** until this was fixed. After the fix all 18 Gson bugs were re-run; a scan of every project's full history shows only Gson has such class names, so all 854 results match the fixed analyzer.
+
+Experiment-side fixes: Defects4J patches are applied like the framework does (`-p1`, then `-p0` for old SVN patches, then `-p2`), and old Joda-Time revisions keep the project in a `JodaTime/` subfolder.
+
+### 6.5 Threats to validity (for the paper)
+
+- **Trigger tests are often written together with the fix.** In real life, those tests might not exist yet when the bug is introduced. E1 measures "if the revealing test exists, does selection include it?".
+- **Minimized changes.** Defects4J patches contain only the bug-relevant lines (median 6). Real commits are bigger, which makes static selection *larger*, not smaller. So 95% is likely an under-estimate for real commits.
+- **Class level only.** Our analyzer, like Maven Surefire and Gradle, selects whole test classes. Method-level selection would be finer, but it isn't what CI tools run.
+
+### 6.6 Ablation: what do SUBTYPE edges add?
+
+A SUBTYPE edge says "code that uses interface `PaymentGateway` may run its implementation `StripeGateway`". Do we need them, or do they only make the selection bigger? Same analyzer jar, same bugs, with and without these edges (`--no-subtype-edges`), on a fixed sample: the first 10 bugs of every project (166 bugs). Files: `research/results/e1_ablation_uses_only.csv`, paired table `e1_ablation_paired.csv`.
+
+| | With SUBTYPE edges | USES edges only |
+|---|---|---|
+| bugs caught | **166 / 166** | 163 / 166 |
+| dynamic relevant classes all selected | 100% | 97.0% |
+| share of test classes selected — median | 90.8% | 81.0% |
+| share of test classes selected — mean | 80.2% | 62.9% |
+
+Per project, the effect varies a lot: Collections 90.8% → 0.7%, Math 98.7% → 24.3%, Chart 86.4% → 21.9%, but Jackson, Jsoup, Mockito and Time barely change.
+
+**The 3 misses are all JxPath (bugs 1, 3, 4).** JxPath's tests talk to the abstract class `JXPathContext`; the bug is in an implementation that is reachable **only** through an extends/implements link.
+
+**Decision:**
+- SUBTYPE edges **stay** in the safe static layer. Dropping them loses real bugs.
+- "The only path to this test goes through a SUBTYPE edge" becomes a **feature for the risk model** (`path_has_subtype_edge`, already in the `PAIRS` schema). The model can then learn when these long, indirect paths matter, instead of us deciding by hand.
 
 ## 7. Milestone report
 
