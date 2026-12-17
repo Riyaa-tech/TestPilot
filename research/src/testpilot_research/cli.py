@@ -4,6 +4,7 @@ Each data source registers a subcommand (added milestone by milestone)::
 
     tp-data info                 show data folder and what has been processed
     tp-data defects4j --root D   load Defects4J metadata from a defects4j checkout
+    tp-data tcpci --root D       load TCP-CI test histories (D = unpacked datasets/ folder)
 """
 
 from __future__ import annotations
@@ -53,6 +54,24 @@ def _defects4j(args: argparse.Namespace) -> int:
     return 0
 
 
+def _tcpci(args: argparse.Namespace) -> int:
+    from testpilot_research.sources import tcpci
+
+    runs = tcpci.load_all(Path(args.root))
+    out = processed_dir("tcpci")
+    out.mkdir(parents=True, exist_ok=True)
+    runs.to_parquet(out / "test_runs.parquet", index=False)
+    tcpci.manifest(Path(args.archive) if args.archive else None).write(out)
+
+    summary = tcpci.summarize(runs)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    summary.to_csv(RESULTS_DIR / "tcpci_summary.csv")
+    print(summary.to_string())
+    print(f"\nexecutions: {len(runs)}; projects: {runs['project'].nunique()}")
+    print(f"written: {out / 'test_runs.parquet'}, {RESULTS_DIR / 'tcpci_summary.csv'}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tp-data", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -60,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
     d4j = sub.add_parser("defects4j", help="load Defects4J bug metadata")
     d4j.add_argument("--root", required=True, help="path to a clone of github.com/rjust/defects4j")
     d4j.set_defaults(func=_defects4j)
+    tcp = sub.add_parser("tcpci", help="load TCP-CI real CI test histories")
+    tcp.add_argument("--root", required=True, help="folder holding one <owner@repo> folder each")
+    tcp.add_argument("--archive", help="downloaded archive, to record its verified md5")
+    tcp.set_defaults(func=_tcpci)
     return parser
 
 
