@@ -49,3 +49,24 @@ def test_apply_patch_handles_git_and_svn_style_paths(tmp_path):
     wrong.write_text(
         "--- a/src/A.java\n+++ b/src/A.java\n@@ -1 +1 @@\n-int y = 0;\n+int y = 1;\n")
     assert apply_patch(tmp_path, wrong) is not None
+
+
+def test_summary_metrics():
+    import pandas as pd
+
+    from testpilot_research.experiments.d4j_summary import summarize
+
+    results = pd.DataFrame([
+        {"project": "P", "bug_id": 1, "status": "ok", "test_classes": 10, "selected": 2,
+         "trigger_classes": 1, "trigger_found": 1, "max_trigger_distance": 1, "relevant": 2,
+         "relevant_selected": 2, "relevant_undiscovered": 0},
+        {"project": "P", "bug_id": 2, "status": "ok", "test_classes": 10, "selected": 6,
+         "trigger_classes": 2, "trigger_found": 1, "max_trigger_distance": 3, "relevant": 4,
+         "relevant_selected": 3, "relevant_undiscovered": 1},
+        {"project": "P", "bug_id": 3, "status": "patch_failed"},
+    ])
+    row = summarize(results).loc["P"]
+    assert row["bugs"] == 2 and row["caught_pct"] == 50.0
+    assert row["median_selected_pct"] == 40.0          # median of 20% and 60%
+    assert row["relevant_covered_pct"] == 50.0
+    assert row["not_ok"] == 1

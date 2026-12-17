@@ -269,6 +269,10 @@ public final class JavaSourceParser {
      * {@code Account}, {@code Map.Entry}, {@code com.bank.util.MoneyUtils}, and {@code MoneyUtils}
      * from a call like {@code MoneyUtils.round(x)}. Names that are not project classes are
      * discarded later, during resolution.
+     *
+     * <p>Plain names starting with a lowercase letter are skipped (they are variables). Anything
+     * else is kept: type names may start with {@code $} or {@code _}, e.g. Gson's
+     * {@code $Gson$Types.canonicalize(t)} (a "starts with a capital" rule missed it).
      */
     private Set<String> referencedNames(TypeDeclaration<?> type) {
         Set<String> names = new TreeSet<>();
@@ -276,7 +280,7 @@ public final class JavaSourceParser {
         type.findAll(AnnotationExpr.class).forEach(a -> names.add(a.getNameAsString()));
         type.findAll(NameExpr.class).stream()
             .map(NameExpr::getNameAsString)
-            .filter(n -> Character.isUpperCase(n.charAt(0)))
+            .filter(n -> !Character.isLowerCase(n.charAt(0)))
             .forEach(names::add);
         type.findAll(FieldAccessExpr.class).stream()
             .filter(JavaSourceParser::isPlainNameChain)

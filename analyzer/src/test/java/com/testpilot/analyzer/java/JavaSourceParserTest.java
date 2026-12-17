@@ -124,6 +124,16 @@ class JavaSourceParserTest {
     }
 
     @Test
+    void typeNamesStartingWithDollarAreReferences() {
+        // Real case (Defects4J Gson-14/16/18): $Gson$Types is only used through static calls.
+        TypeModel type = parseSingleType("""
+            package p;
+            class Reflect { Object f(Object t) { int local = 1; return $Gson$Types.canonicalize(t); } }
+            """);
+        assertThat(type.referencedNames()).contains("$Gson$Types").doesNotContain("local");
+    }
+
+    @Test
     void syntaxErrorsAreReportedNotThrown() {
         ParseResult result = parser.parse("src/main/java/Broken.java", "class Broken { void x( { } }", SourceSet.MAIN);
 
