@@ -130,14 +130,14 @@ For day-to-day frontend work: start the backend, then run `npm run dev` in `fron
 - Dockerfiles for all three, `docker-compose.yml` for the full stack
 - GitHub Actions CI (backend, ML, frontend, Docker build), least-privilege permissions, cancels outdated runs
 
-**Tests passed (in this session)**
+**Tests passed (in this session, and again in GitHub Actions CI: all 4 jobs green)**
 - Backend: 6/6 (integration, real PostgreSQL 16)
 - ML service: 1/1, lint clean
 - Frontend: 2/2, lint clean, production build OK
 - Full stack started with Docker Compose: dashboard → nginx → backend → PostgreSQL + ML service all connected; stopping the ML service gave `DOWN` without errors
 
 **Known issues**
-- In the cloud sandbox where this was built, Docker *image builds* could not download Maven/pip packages because of the sandbox's network proxy. I verified the stack using the already-built jar and frontend files instead. The real Dockerfiles have not been built yet; the `Docker images build` job in CI will be their first real test. If it fails, that's the first thing to fix in M3.
+- In the cloud sandbox where this was built, Docker *image builds* could not download Maven/pip packages because of the sandbox's network proxy. I verified the running stack there using the already-built jar and frontend files. The real Dockerfiles were then built successfully by GitHub Actions (`Docker images build` job, green).
 - `/actuator/prometheus` is public for now (fine locally). Before a public deployment it should only be reachable from the Prometheus container.
 - Swagger UI is enabled; we'll disable it in the production profile.
 
