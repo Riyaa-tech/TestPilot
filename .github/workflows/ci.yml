@@ -47,6 +47,23 @@ jobs:
       - run: ruff check .
       - run: pytest -q
 
+  research:
+    name: Research pipeline (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: research
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: research/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+
   frontend:
     name: Frontend (React)
     runs-on: ubuntu-latest
