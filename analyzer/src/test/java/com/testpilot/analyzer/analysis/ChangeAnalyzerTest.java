@@ -11,6 +11,7 @@ import static com.testpilot.analyzer.Fixtures.edit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.testpilot.analyzer.files.SourceLayout;
 import com.testpilot.analyzer.graph.DependencyGraph.EdgeKind;
 import com.testpilot.analyzer.java.JavaFileModel.TestFramework;
 import com.testpilot.analyzer.snapshot.InMemorySnapshot;
@@ -143,6 +144,19 @@ class ChangeAnalyzerTest {
 
         assertThat(analysis.changedTypes()).singleElement()
             .satisfies(t -> assertThat(t.dependentCount()).isEqualTo(3)); // InterestCalculator, StripeGateway, MoneyUtilsTest
+    }
+
+    @Test
+    void withoutSubtypeEdgesTheInterfaceOnlyPathIsLost() {
+        // Ablation switch: PaymentServiceTest only reaches MoneyUtils through
+        // PaymentGateway -> StripeGateway (a SUBTYPE edge), so a USES-only graph misses it.
+        var head = edit(base, MONEY_UTILS, "return Math.round(value * 100.0) / 100.0;",
+            "return Math.round(value * 1000.0) / 1000.0;");
+        ChangeAnalysis usesOnly = new ChangeAnalyzer(SourceLayout.CONVENTIONAL, false).analyze(base, head);
+
+        assertThat(distances(usesOnly)).doesNotContainKey("PaymentServiceTest")
+            .containsKeys("MoneyUtilsTest", "LoanServiceTest");
+        assertThat(distances(analyze(head))).containsKey("PaymentServiceTest");
     }
 
     @Test

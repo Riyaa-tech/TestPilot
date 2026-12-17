@@ -14,6 +14,14 @@ public final class DependencyGraphBuilder {
     }
 
     public static DependencyGraph build(ProjectIndex index) {
+        return build(index, true);
+    }
+
+    /**
+     * @param subtypeEdges false gives a USES-only graph; used for the ablation that measures what
+     *                     SUBTYPE edges add (research only, the product always uses them)
+     */
+    public static DependencyGraph build(ProjectIndex index, boolean subtypeEdges) {
         NameResolver resolver = new NameResolver(index);
         DependencyGraph graph = new DependencyGraph();
 
@@ -36,7 +44,7 @@ public final class DependencyGraphBuilder {
             // any production implementation. Test classes that extend a shared base test (or test
             // fakes implementing an interface) are never run by other code, so they get no subtype
             // edge; otherwise unrelated sibling tests would look affected by each other.
-            if (file.sourceSet() == SourceSet.MAIN) {
+            if (subtypeEdges && file.sourceSet() == SourceSet.MAIN) {
                 for (String supertype : type.supertypeNames()) {
                     resolver.resolve(supertype, file).ifPresent(parent -> graph.addEdge(parent, type.fqn(),
                         DependencyGraph.EdgeKind.SUBTYPE));

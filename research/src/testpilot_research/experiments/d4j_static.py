@@ -128,7 +128,7 @@ def apply_patch(folder: Path, patch: Path) -> str | None:
 
 
 def run_bug(framework: Path, repos: Path, jar: Path, project: str, bug_id: int,
-            fixed: str, work: Path) -> BugResult:
+            fixed: str, work: Path, analyzer_args: tuple[str, ...] = ()) -> BugResult:
     meta = framework / "projects" / project
     started = time.monotonic()
     base, head, out = work / "before", work / "after", work / "result.json"
@@ -142,7 +142,7 @@ def run_bug(framework: Path, repos: Path, jar: Path, project: str, bug_id: int,
         return BugResult(project, bug_id, "patch_failed", note=patched[:300])
 
     cmd = ["java", "-Xmx3g", "-jar", str(jar), "--base-dir", str(base), "--head-dir", str(head),
-           "--out", str(out)]
+           "--out", str(out), *analyzer_args]
     tests = test_dir(meta, fixed)
     if tests:
         cmd += ["--test-dirs", tests]
@@ -179,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--projects", nargs="*", help="only these projects")
     parser.add_argument("--limit", type=int, help="at most this many bugs per project")
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--no-subtype-edges", action="store_true",
+                        help="ablation: analyzer dependency graph with USES edges only")
     args = parser.parse_args(argv)
 
     bugs = active_bugs(args.framework, args.projects)
@@ -199,7 +201,8 @@ def main(argv: list[str] | None = None) -> int:
     def one(bug: tuple[str, int, str]) -> BugResult:
         with tempfile.TemporaryDirectory(prefix="d4j-") as tmp:
             try:
-                return run_bug(args.framework, args.repos, args.jar, *bug, Path(tmp))
+                return run_bug(args.framework, args.repos, args.jar, *bug, Path(tmp),
+                               ("--no-subtype-edges",) if args.no_subtype_edges else ())
             except Exception as error:  # noqa: BLE001 - record and keep going
                 return BugResult(bug[0], bug[1], "analysis_failed", note=repr(error)[:300])
 

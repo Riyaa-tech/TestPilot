@@ -47,13 +47,20 @@ public final class ChangeAnalyzer {
     private final JavaSourceParser parser = new JavaSourceParser();
     private final Map<String, ParseResult> parseCache = new HashMap<>();
     private final SourceLayout layout;
+    private final boolean subtypeEdges;
 
     public ChangeAnalyzer() {
         this(SourceLayout.CONVENTIONAL);
     }
 
     public ChangeAnalyzer(SourceLayout layout) {
+        this(layout, true);
+    }
+
+    /** @param subtypeEdges false only for the research ablation (USES-only dependency graph) */
+    public ChangeAnalyzer(SourceLayout layout, boolean subtypeEdges) {
         this.layout = layout;
+        this.subtypeEdges = subtypeEdges;
     }
 
     public ChangeAnalysis analyze(ProjectSnapshot base, ProjectSnapshot head) {
@@ -86,7 +93,7 @@ public final class ChangeAnalyzer {
 
         // 4. Graph and tests of the head version.
         ProjectIndex headIndex = new ProjectIndex(headFiles.values());
-        DependencyGraph headGraph = DependencyGraphBuilder.build(headIndex);
+        DependencyGraph headGraph = DependencyGraphBuilder.build(headIndex, subtypeEdges);
         List<TestClassInfo> testClasses = TestDiscovery.discover(headIndex);
         List<String> testFqns = testClasses.stream().map(TestClassInfo::fqn).toList();
 
@@ -104,7 +111,7 @@ public final class ChangeAnalyzer {
             .forEach(i -> impacts.put(i.testFqn(), i));
         DependencyGraph baseGraph = null;
         if (!deleted.isEmpty()) {
-            baseGraph = DependencyGraphBuilder.build(new ProjectIndex(parseAll(base, problems).values()));
+            baseGraph = DependencyGraphBuilder.build(new ProjectIndex(parseAll(base, problems).values()), subtypeEdges);
             for (TestImpact impact : ImpactAnalyzer.impactedTests(baseGraph, deleted, testFqns, true)) {
                 impacts.merge(impact.testFqn(), impact, (a, b) -> a.distance() <= b.distance() ? a : b);
             }

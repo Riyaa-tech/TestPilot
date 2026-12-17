@@ -36,6 +36,7 @@ public final class AnalyzerCli {
           --out <file>   write JSON to a file instead of standard output
           --pretty       indent the JSON
           --test-dirs <a,b>  extra test source folders for non-standard layouts (e.g. tests)
+          --no-subtype-edges research ablation: dependency graph with USES edges only
         """;
 
     /** Output wrapper: the analyzer version is recorded with every result (dataset provenance). */
@@ -53,7 +54,7 @@ public final class AnalyzerCli {
         Map<String, String> options = new HashMap<>();
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
-            if (arg.equals("--pretty")) {
+            if (arg.equals("--pretty") || arg.equals("--no-subtype-edges")) {
                 options.put(arg, "true");
             } else if (arg.startsWith("--") && i + 1 < args.length) {
                 options.put(arg, args[++i]);
@@ -74,18 +75,19 @@ public final class AnalyzerCli {
         var layout = new SourceLayout(options.containsKey("--test-dirs")
             ? List.of(options.get("--test-dirs").split(",")) : List.of());
 
+        var analyzer = new ChangeAnalyzer(layout, !options.containsKey("--no-subtype-edges"));
         try {
             ChangeAnalysis analysis;
             if (gitMode) {
                 try (Git git = Git.open(Path.of(options.get("--repo")).toFile())) {
                     var base = GitCommitSnapshot.at(git.getRepository(), options.get("--base"));
                     var head = GitCommitSnapshot.at(git.getRepository(), options.get("--head"));
-                    analysis = new ChangeAnalyzer(layout).analyze(base, head);
+                    analysis = analyzer.analyze(base, head);
                 }
             } else {
                 Path baseDir = Path.of(options.get("--base-dir"));
                 Path headDir = Path.of(options.get("--head-dir"));
-                analysis = new ChangeAnalyzer(layout).analyze(
+                analysis = analyzer.analyze(
                     new DirectorySnapshot(baseDir, baseDir.toString()), new DirectorySnapshot(headDir, headDir.toString()));
             }
 
