@@ -1,5 +1,7 @@
 # Java / Maven
 backend/target/
+analyzer/target/
+target/
 *.iml
 .idea/
 

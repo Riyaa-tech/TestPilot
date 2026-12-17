@@ -4,7 +4,7 @@ An intelligent regression testing and test optimization platform (final-year B.T
 
 TestPilot watches GitHub pushes, works out which tests a change can affect, and tells GitHub Actions to run only those, falling back to the full test suite whenever it isn't confident enough.
 
-**Current stage:** Milestone 2 (foundations) complete. See the roadmap in the evaluation report.
+**Current stage:** Milestone 3 (analysis core) complete. See the roadmap in the evaluation report.
 
 ## Quick start
 
@@ -19,6 +19,7 @@ docker compose up --build
 
 | Folder | What |
 |---|---|
+| `analyzer/` | Java library + CLI: change analysis, dependency graph, test discovery, static test impact |
 | `backend/` | Spring Boot 4 (Java 21): REST API, GitHub integration, analysis, selection |
 | `ml-service/` | Python FastAPI: serves the trained test-failure model |
 | `frontend/` | React + TypeScript dashboard |
@@ -28,3 +29,4 @@ docker compose up --build
 
 1. [Project evaluation report (M1)](docs/01-project-evaluation-report.md): research, gap, architecture, roadmap
 2. [Foundations (M2)](docs/02-m2-foundations.md): what was built, why, how to run, milestone report
+3. [Analysis core (M3)](docs/03-m3-analysis-core.md): how change analysis works, tests with hand-derived answers, real-project check
