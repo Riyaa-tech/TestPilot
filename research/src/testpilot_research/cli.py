@@ -5,6 +5,7 @@ Each data source registers a subcommand (added milestone by milestone)::
     tp-data info                 show data folder and what has been processed
     tp-data defects4j --root D   load Defects4J metadata from a defects4j checkout
     tp-data tcpci --root D       load TCP-CI test histories (D = unpacked datasets/ folder)
+    tp-data discover             screen GitHub Java projects for our own data collection
 """
 
 from __future__ import annotations
@@ -72,6 +73,22 @@ def _tcpci(args: argparse.Namespace) -> int:
     return 0
 
 
+def _discover(args: argparse.Namespace) -> int:
+    import pandas as pd
+
+    from testpilot_research import discovery
+
+    rows = pd.DataFrame(discovery.discover(args.max_repos))
+    RESULTS_DIR.mkdir(exist_ok=True)
+    out = RESULTS_DIR / "candidate_projects.csv"
+    rows.to_csv(out, index=False)
+    reasons = rows["rejected_because"].fillna("").str.split("|").explode()
+    print(f"screened {len(rows)}, accepted {int(rows['accepted'].sum())}")
+    print(reasons[reasons != ""].value_counts().to_string())
+    print(f"written: {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tp-data", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -83,6 +100,9 @@ def build_parser() -> argparse.ArgumentParser:
     tcp.add_argument("--root", required=True, help="folder holding one <owner@repo> folder each")
     tcp.add_argument("--archive", help="downloaded archive, to record its verified md5")
     tcp.set_defaults(func=_tcpci)
+    disc = sub.add_parser("discover", help="screen GitHub Java projects (public metadata only)")
+    disc.add_argument("--max-repos", type=int, default=300)
+    disc.set_defaults(func=_discover)
     return parser
 
 
