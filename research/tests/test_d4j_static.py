@@ -70,3 +70,17 @@ def test_summary_metrics():
     assert row["median_selected_pct"] == 40.0          # median of 20% and 60%
     assert row["relevant_covered_pct"] == 50.0
     assert row["not_ok"] == 1
+
+
+def test_project_root_finds_subfolder_layout(tmp_path):
+    from testpilot_research.experiments.d4j_static import patched_paths, project_root
+
+    (tmp_path / "JodaTime" / "src").mkdir(parents=True)
+    (tmp_path / "JodaTime" / "src" / "A.java").write_text("x\n")
+    patch = tmp_path / "p.patch"
+    patch.write_text("--- a/src/A.java\n+++ b/src/A.java\n@@ -1 +1 @@\n-x\n+y\n")
+    assert patched_paths(patch) == ["src/A.java"]
+    assert project_root(tmp_path, patch) == tmp_path / "JodaTime"
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "A.java").write_text("x\n")
+    assert project_root(tmp_path, patch) == tmp_path  # root wins when it has the file

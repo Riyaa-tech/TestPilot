@@ -113,6 +113,28 @@ def checkout(repos: Path, project: str, revision: str, dest: Path) -> None:
         raise RuntimeError(result.stderr.strip()[:300])
 
 
+def patched_paths(patch: Path) -> list[str]:
+    """Target paths of a unified diff, without ``a/`` ``b/`` prefixes or timestamps."""
+    paths = []
+    for line in patch.read_text(errors="replace").splitlines():
+        if line.startswith("+++ "):
+            path = line[4:].split("\t")[0].strip()
+            paths.append(path[2:] if path.startswith("b/") else path)
+    return paths
+
+
+def project_root(folder: Path, patch: Path) -> Path:
+    """The folder the patch's paths are relative to. Usually the checkout itself; old Joda-Time
+    revisions keep the project in ``JodaTime/`` (Defects4J special-cases this too)."""
+    paths = patched_paths(patch)
+    if not paths or (folder / paths[0]).exists():
+        return folder
+    for sub in sorted(p for p in folder.iterdir() if p.is_dir()):
+        if (sub / paths[0]).exists():
+            return sub
+    return folder
+
+
 def apply_patch(folder: Path, patch: Path) -> str | None:
     """Apply a patch like Defects4J does: try -p1 (git ``a/`` ``b/`` paths), then -p0 (old SVN
     patches such as Chart's), then -p2. Returns None on success, otherwise the error text."""
@@ -136,8 +158,13 @@ def run_bug(framework: Path, repos: Path, jar: Path, project: str, bug_id: int,
         checkout(repos, project, fixed, base)
     except (RuntimeError, OSError) as error:
         return BugResult(project, bug_id, "checkout_failed", note=str(error)[:300])
+    patch = meta / "patches" / f"{bug_id}.src.patch"
+    root = project_root(base, patch)
+    if root != base:  # analyse the project folder only, as Defects4J does
+        base = root
+        head = work / "after" / root.name
     shutil.copytree(base, head, symlinks=True)
-    patched = apply_patch(head, meta / "patches" / f"{bug_id}.src.patch")
+    patched = apply_patch(head, patch)
     if patched is not None:
         return BugResult(project, bug_id, "patch_failed", note=patched[:300])
 
