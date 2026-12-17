@@ -242,4 +242,37 @@ Per project, the effect varies a lot: Collections 90.8% → 0.7%, Math 98.7% →
 
 ## 7. Milestone report
 
-*To be completed with the final numbers.*
+**Completed**
+- `research/` Python package: schema with validation, provenance manifests with md5 checks, `tp-data` CLI
+- Loaders for TCP-CI (25 projects, 15.7 M executions) and RTPTorrent (20 projects, 22.5 M executions), format checked against the authors' code and readme; overlap rule (7 shared projects → 38 distinct)
+- Noise rules measured on real data: same-commit flips (4.4% / 11.7% of failures) and mass-failure builds (1.3% / 41.8%)
+- Leak-free time split and leave-one-project-out folds, with checks that fail loudly on leakage
+- Defects4J metadata loader (854 active bugs) and **experiment E1 on all 854 bugs**, plus a 166-bug SUBTYPE ablation
+- Candidate project screening: 300 screened → 132 pass the automatic rules
+- 5 analyzer fixes found by real data (JUnit 3 via base class, `tests/` folders, `$` class names, plus experiment-side patch levels and the Joda-Time subfolder)
+- Correction of the Defects4J count in docs/01
+
+**Tests:** analyzer 53/53, research 34/34, backend 6/6, ML service 1/1, frontend 2/2. CI runs all of them (a `research` job was added).
+
+**Key research results so far**
+1. Static class-level selection catches **100%** of the 854 real bugs but selects a **median 95%** of test classes, while only a median 36% actually run the changed code. Safe, but almost no saving: this is the measured gap for the risk model.
+2. SUBTYPE edges are needed for safety (without them 3/166 bugs are missed) but cost a lot of selection; "path through a SUBTYPE edge" becomes a model feature.
+3. Real CI failure data is very imbalanced (median ≈ 0.3–0.7% of executions fail) and noisy (up to 42% of failures in mass-failure builds); both must be handled before training.
+4. Failing builds become rarer over time in the TCP-CI time split, so calibration drift (RQ2) is a real issue, not a hypothetical one.
+
+**Known issues / not done**
+- **Analyzer batch mode was planned for M4 but not built.** E1 took ~3.4 CPU-hours at a median 13.6 s per bug (one JVM and a full parse each time). It is now the first item of M5, because running over CI histories needs it.
+- The candidate pool still needs a **manual review** (e.g. `lysine-dev/retrofit`, `TheAlgorithms/Java`, section 4).
+- Duplicate class names across source folders (Math-77/86) need build-file source roots (M7).
+- The analyzer has not yet been run on the CI histories (TCP-CI/RTPTorrent commits), so there is no `PAIRS` table yet.
+- Raw datasets live in a temporary workspace; re-downloading is scripted and checksum-verified, but it takes ~20 min.
+
+**Overall progress:** ~35% (M1–M4).
+
+**Next milestone — M5: Training data and first models.**
+1. Analyzer batch mode (one JVM, parse cache across commits of a repository).
+2. Run the analyzer over the CI commits (RTPTorrent ships the Git repositories) → `CHANGES` and `PAIRS` tables with history features computed strictly from the past.
+3. Baselines B2 (static), B3 (history), then the first risk model (B4) with calibration measured (RQ2), using the leak-free splits.
+4. Manual review of the candidate pool and pick 5–10 projects for our own collection.
+
+**Still open from earlier milestones (they affect M5–M6 scope):** team size, deadline, a machine or cloud credits for running full test suites and mutation testing, and the paper venue/format.
