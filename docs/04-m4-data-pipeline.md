@@ -261,7 +261,7 @@ Per project, the effect varies a lot: Collections 90.8% → 0.7%, Math 98.7% →
 4. Failing builds become rarer over time in the TCP-CI time split, so calibration drift (RQ2) is a real issue, not a hypothetical one.
 
 **Known issues / not done**
-- **Analyzer batch mode was planned for M4 but not built.** E1 took ~3.4 CPU-hours at a median 13.6 s per bug (one JVM and a full parse each time). It is now the first item of M5, because running over CI histories needs it.
+- **Analyzer batch mode was planned for M4 but not built.** E1 took ~3.4 hours of summed per-bug time (median 13.6 s per bug, checkout included) (one JVM and a full parse each time). It is now the first item of M5, because running over CI histories needs it.
 - The candidate pool still needs a **manual review** (e.g. `lysine-dev/retrofit`, `TheAlgorithms/Java`, section 4).
 - Duplicate class names across source folders (Math-77/86) need build-file source roots (M7).
 - The analyzer has not yet been run on the CI histories (TCP-CI/RTPTorrent commits), so there is no `PAIRS` table yet.
