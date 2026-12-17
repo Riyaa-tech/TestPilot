@@ -1,0 +1,22 @@
+# Java / Maven
+backend/target/
+*.iml
+.idea/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets (never commit)
+.env
+*.pem
+
+# OS
+.DS_Store

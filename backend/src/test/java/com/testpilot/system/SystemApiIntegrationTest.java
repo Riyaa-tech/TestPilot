@@ -1,0 +1,51 @@
+package com.testpilot.system;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.testpilot.TestcontainersConfig;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfig.class)
+// Point at a port where nothing listens, so the ML service is guaranteed to be unreachable.
+@TestPropertySource(properties = {
+    "testpilot.ml-service.url=http://127.0.0.1:1",
+    "testpilot.ml-service.timeout=500ms"
+})
+class SystemApiIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void infoReportsSchemaVersionAndMlServiceDownWithoutFailing() throws Exception {
+        mockMvc.perform(get("/api/v1/system/info"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.name").value("TestPilot"))
+            .andExpect(jsonPath("$.schemaVersion").value("1"))
+            // The backend must keep working when the ML service is down (safe degradation).
+            .andExpect(jsonPath("$.mlService.status").value("DOWN"));
+    }
+
+    @Test
+    void healthEndpointIsPublic() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void unknownEndpointsAreDeniedByDefault() throws Exception {
+        mockMvc.perform(get("/api/v1/projects"))
+            .andExpect(status().isForbidden());
+    }
+}

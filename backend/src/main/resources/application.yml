@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: testpilot-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/testpilot}
+    username: ${DB_USER:testpilot}
+    password: ${DB_PASSWORD:testpilot}
+  jpa:
+    # Flyway owns the schema. Hibernate only checks that entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+testpilot:
+  ml-service:
+    url: ${ML_SERVICE_URL:http://localhost:8000}
+    timeout: 2s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+server:
+  port: 8080
+  shutdown: graceful
