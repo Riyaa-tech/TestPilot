@@ -3,15 +3,19 @@
 Each data source registers a subcommand (added milestone by milestone)::
 
     tp-data info                 show data folder and what has been processed
+    tp-data defects4j --root D   load Defects4J metadata from a defects4j checkout
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from testpilot_research import __version__
-from testpilot_research.paths import data_dir
+from testpilot_research.paths import data_dir, processed_dir
+
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results"
 
 
 def _info(_: argparse.Namespace) -> int:
@@ -28,10 +32,34 @@ def _info(_: argparse.Namespace) -> int:
     return 0
 
 
+def _defects4j(args: argparse.Namespace) -> int:
+    from testpilot_research.sources import defects4j
+
+    root = Path(args.root)
+    bugs = defects4j.load_bugs(root)
+    out = processed_dir("defects4j")
+    out.mkdir(parents=True, exist_ok=True)
+    bugs.to_parquet(out / "bugs.parquet", index=False)
+    defects4j.manifest(root).write(out)
+
+    summary = defects4j.summarize(bugs)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    summary.to_csv(RESULTS_DIR / "defects4j_summary.csv")
+    active = bugs[bugs["active"]]
+    print(summary.to_string())
+    print(f"\nactive bugs: {len(active)} in {active['project'].nunique()} projects; "
+          f"deprecated: {int((~bugs['active']).sum())}")
+    print(f"written: {out / 'bugs.parquet'}, {RESULTS_DIR / 'defects4j_summary.csv'}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tp-data", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("info", help="show data folder and processed sources").set_defaults(func=_info)
+    d4j = sub.add_parser("defects4j", help="load Defects4J bug metadata")
+    d4j.add_argument("--root", required=True, help="path to a clone of github.com/rjust/defects4j")
+    d4j.set_defaults(func=_defects4j)
     return parser
 
 
