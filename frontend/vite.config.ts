@@ -10,6 +10,9 @@ export default defineConfig({
     // sees one origin (no CORS configuration needed).
     proxy: {
       '/api': 'http://localhost:8080',
+      // "Sign in with GitHub" goes through the backend too.
+      '/oauth2': 'http://localhost:8080',
+      '/login/oauth2': 'http://localhost:8080',
     },
   },
   test: {
