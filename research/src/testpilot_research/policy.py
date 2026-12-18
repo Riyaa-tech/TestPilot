@@ -110,6 +110,9 @@ def risk_budget(rows: pd.DataFrame, p: np.ndarray, alpha: float, cost_aware: boo
     """Layer 2. Tests not ``already`` selected are added in priority order until the summed
     ``p`` of the still-skipped tests is <= alpha. A test is selected iff the summed p of itself
     and all lower-priority tests is > alpha."""
+    # A tiny floor keeps tests with calibrated p = 0 (isotonic steps) orderable, so alpha = 0
+    # really means "run everything"; 1e-12 per test is far below the smallest alpha tried.
+    p = np.maximum(p, 1e-12)
     priority = p / est if cost_aware else p
     df = pd.DataFrame({"g": pd.factorize(pd.MultiIndex.from_frame(rows[JOB]))[0],
                        "key": np.where(already, np.inf, priority),
@@ -207,18 +210,32 @@ def catch_rate(rows: pd.DataFrame, selected: np.ndarray) -> float:
 ALPHA_GRID = tuple([0.0] + list(np.round(np.logspace(-4, 0.5, 46), 6)))
 
 
+def alpha_curve(rows: pd.DataFrame, facts: pd.DataFrame, p: np.ndarray, base: PolicyConfig,
+                grid=ALPHA_GRID) -> pd.DataFrame:
+    """Catch rate and time share for every alpha in ``grid`` (computed once, reused per target).
+
+    Time uses real durations, so call it on validation jobs only."""
+    dur = rows["duration_s"].fillna(0).to_numpy() if "duration_s" in rows else None
+    out = []
+    for alpha in grid:
+        cfg = PolicyConfig(**{**base.__dict__, "alpha": float(alpha)})
+        sel = proposed(rows, facts, p, cfg)[0].to_numpy()
+        out.append({"alpha": float(alpha), "catch": catch_rate(rows, sel),
+                    "time": float(dur[sel].sum() / dur.sum()) if dur is not None and dur.sum()
+                    else float(sel.mean())})
+    return pd.DataFrame(out)
+
+
+def pick_alpha(curve: pd.DataFrame, target: float) -> float:
+    """Largest alpha (cheapest) whose catch rate >= target; no monotonicity assumed.
+    Falls back to alpha = 0 (run everything) if no alpha reaches the target."""
+    ok = curve[curve["catch"] >= target]
+    return float(ok["alpha"].max()) if len(ok) else 0.0
+
+
 def tune_alpha(rows: pd.DataFrame, facts: pd.DataFrame, p: np.ndarray, target: float,
                base: PolicyConfig, grid=ALPHA_GRID) -> float:
-    """Largest alpha (cheapest policy) whose catch rate on these (validation) jobs >= target."""
-    best = 0.0
-    for alpha in sorted(grid):
-        cfg = PolicyConfig(**{**base.__dict__, "alpha": float(alpha)})
-        sel, _ = proposed(rows, facts, p, cfg)
-        if catch_rate(rows, sel.to_numpy()) >= target:
-            best = float(alpha)
-        else:
-            break
-    return best
+    return pick_alpha(alpha_curve(rows, facts, p, base, grid), target)
 
 
 def tune_threshold(rows: pd.DataFrame, p: np.ndarray, target: float) -> float:

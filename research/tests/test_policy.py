@@ -39,10 +39,10 @@ def test_risk_budget_docstring_example():
     assert chosen == ["A", "B"] and job["decision"] == "SELECTIVE"
 
 
-def test_alpha_zero_takes_every_test_with_positive_p():
+def test_alpha_zero_runs_every_test_even_with_p_zero():
     rows = job_rows(1, [("A", None, 0.2, 1, 0), ("B", None, 0.0, 1, 0)])
-    chosen, _ = run(rows, facts(1), alpha=0.0, **NO_EXTRAS)
-    assert chosen == ["A"]
+    assert run(rows, facts(1), alpha=0.0, **NO_EXTRAS)[0] == ["A", "B"]
+    assert run(rows, facts(1), alpha=1e-6, **NO_EXTRAS)[0] == ["A"]
 
 
 def test_cost_aware_prefers_cheap_tests():
