@@ -168,6 +168,26 @@ def history_features(runs: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------- 5. pairs
 
 
+def align_test_names(analyzer_names: set[str], run_names: set[str]) -> dict[str, str]:
+    """Map analyzer test names to the dataset's names when the dataset used path-like names.
+
+    Some TCP-CI projects name tests after the file path, e.g. ``src.test.beast.FooTest`` for the
+    Java class ``test.beast.FooTest``. An analyzer name with no exact match is mapped to the one
+    dataset name that ends with ``"." + name``; ambiguous or missing names stay unmapped.
+
+    Example: {"test.beast.FooTest"} vs {"src.test.beast.FooTest"} -> that single mapping.
+    """
+    by_simple: dict[str, list[str]] = {}
+    for n in run_names:
+        by_simple.setdefault(n.rsplit(".", 1)[-1], []).append(n)
+    mapping = {}
+    for a in analyzer_names - run_names:
+        hits = [n for n in by_simple.get(a.rsplit(".", 1)[-1], []) if n.endswith("." + a)]
+        if len(hits) == 1:
+            mapping[a] = hits[0]
+    return mapping
+
+
 def build_pairs(runs: pd.DataFrame, changes: pd.DataFrame, impacted: pd.DataFrame,
                 label_source: LabelSource) -> pd.DataFrame:
     """One row per (job, test class) for jobs whose commit was analysed.
@@ -179,6 +199,11 @@ def build_pairs(runs: pd.DataFrame, changes: pd.DataFrame, impacted: pd.DataFram
     rows = runs[runs["commit_sha"].isin(set(changes["change_id"]))]
     rows = rows.merge(history, on=["project", "test_class", "build_seq"], how="left")
     rows = rows.assign(change_id=rows["commit_sha"], test_key=rows["test_class"].map(top_level))
+    mapping = align_test_names(set(impacted["test_key"]), set(rows["test_key"]))
+    if mapping:
+        impacted = (impacted.assign(test_key=impacted["test_key"].replace(mapping))
+                    .sort_values("static_distance", kind="stable")
+                    .drop_duplicates(["change_id", "test_key"]))
     rows = rows.merge(impacted, on=["change_id", "test_key"], how="left")
 
     label = rows["outcome"].map({"failed": 1, "passed": 0}).astype("Int64")

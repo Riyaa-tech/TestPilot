@@ -6,7 +6,7 @@ Each data source registers a subcommand (added milestone by milestone)::
     tp-data defects4j --root D   load Defects4J metadata from a defects4j checkout
     tp-data tcpci --root D       load TCP-CI test histories (D = unpacked datasets/ folder)
     tp-data rtptorrent --root D  load RTPTorrent test histories (D = unpacked folder)
-    tp-data pairs --repos D --jar J   CHANGES + PAIRS for RTPTorrent projects not in TCP-CI
+    tp-data pairs --repos D --jar J [--source tcpci]   CHANGES + PAIRS from CI commits
     tp-data discover             screen GitHub Java projects for our own data collection
 """
 
@@ -110,11 +110,16 @@ def _pairs(args: argparse.Namespace) -> int:
     from testpilot_research.schema import LabelSource
     from testpilot_research.sources.rtptorrent import ci_builds
 
-    rtp_dir = processed_dir("rtptorrent")
-    runs_all = pd.read_parquet(rtp_dir / "test_runs.parquet")
-    tcp_projects = set(pd.read_parquet(processed_dir("tcpci") / "test_runs.parquet",
-                                       columns=["project"])["project"])
-    projects = sorted(set(runs_all["project"]) - tcp_projects)
+    source = args.source
+    out_dir = processed_dir(source)
+    runs_all = pd.read_parquet(out_dir / "test_runs.parquet")
+    if source == "rtptorrent":
+        # Projects also in TCP-CI are taken from TCP-CI (no double counting).
+        tcp_projects = set(pd.read_parquet(processed_dir("tcpci") / "test_runs.parquet",
+                                           columns=["project"])["project"])
+        projects = sorted(set(runs_all["project"]) - tcp_projects)
+    else:
+        projects = sorted(set(runs_all["project"]))
     if args.projects:
         projects = [p for p in projects if p in args.projects]
 
@@ -122,8 +127,16 @@ def _pairs(args: argparse.Namespace) -> int:
     for project in projects:
         started = time.monotonic()
         runs = runs_all[runs_all["project"] == project]
-        runs = runs.assign(ci_build=ci_builds(runs))  # flaky flips only across CI builds
-        repo = Path(args.repos) / project.replace("/", "@", 1)
+        if source == "rtptorrent":
+            # RTPTorrent rows are Travis jobs; group matrix jobs of one build (docs/05 2.3).
+            runs = runs.assign(ci_build=ci_builds(runs))
+            repo = Path(args.repos) / project.replace("/", "@", 1)
+        else:
+            # TCP-CI rows are already whole CI builds; repos cloned as owner__name.git.
+            repo = Path(args.repos) / (project.replace("/", "__", 1) + ".git")
+        if not repo.exists():
+            print(f"skip {project}: no repository at {repo}", flush=True)
+            continue
         order = (runs.dropna(subset=["commit_sha"]).groupby("commit_sha")["build_seq"].min()
                  .sort_values())
         commit_pairs = pairs.commit_pairs(repo, list(order.index))
@@ -131,7 +144,7 @@ def _pairs(args: argparse.Namespace) -> int:
             _seq=commit_pairs["change_id"].map(order)).sort_values("_seq")
         work = Path(args.work) / project.replace("/", "@", 1)
         batch = pairs.run_batch(Path(args.jar), repo, commit_pairs, work)
-        changes, impacted, failed = pairs.read_batch(batch, "rtptorrent", project,
+        changes, impacted, failed = pairs.read_batch(batch, source, project,
                                                      LabelSource.REAL_CI)
         table = pairs.build_pairs(runs, changes, impacted, LabelSource.REAL_CI)
         all_changes.append(changes)
@@ -160,10 +173,11 @@ def _pairs(args: argparse.Namespace) -> int:
 
     changes = pd.concat(all_changes, ignore_index=True)
     table = pd.concat(all_pairs, ignore_index=True)
-    changes.to_parquet(rtp_dir / "changes.parquet", index=False)
-    table.to_parquet(rtp_dir / "pairs.parquet", index=False)
+    changes.to_parquet(out_dir / "changes.parquet", index=False)
+    table.to_parquet(out_dir / "pairs.parquet", index=False)
     RESULTS_DIR.mkdir(exist_ok=True)
-    pd.DataFrame(report).to_csv(RESULTS_DIR / "pairs_coverage.csv", index=False)
+    name = "pairs_coverage.csv" if source == "rtptorrent" else f"pairs_coverage_{source}.csv"
+    pd.DataFrame(report).to_csv(RESULTS_DIR / name, index=False)
     print(f"changes: {len(changes)}, pair rows: {len(table)}")
     return 0
 
@@ -199,8 +213,9 @@ def build_parser() -> argparse.ArgumentParser:
     rtp.add_argument("--root", required=True, help="folder holding one <owner@repo> folder each")
     rtp.add_argument("--archive", help="downloaded package.zip, to record its verified md5")
     rtp.set_defaults(func=_rtptorrent)
-    prs = sub.add_parser("pairs", help="build CHANGES and PAIRS from RTPTorrent commits")
-    prs.add_argument("--repos", required=True, help="RTPTorrent repo/ folder (bare Git repos)")
+    prs = sub.add_parser("pairs", help="build CHANGES and PAIRS from CI commits")
+    prs.add_argument("--source", choices=("rtptorrent", "tcpci"), default="rtptorrent")
+    prs.add_argument("--repos", required=True, help="folder of bare Git repos")
     prs.add_argument("--jar", required=True, help="testpilot-analyzer CLI jar (batch mode)")
     prs.add_argument("--work", required=True, help="scratch folder for batch files")
     prs.add_argument("--projects", nargs="*", help="only these projects (owner/repo)")

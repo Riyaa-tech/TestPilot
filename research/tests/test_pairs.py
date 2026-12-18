@@ -95,3 +95,11 @@ def test_commit_pairs_skips_missing_and_root_commits(tmp_path):
     pairs = commit_pairs(repo / ".git", [second, root, missing, second])
     assert list(pairs["change_id"]) == [second]
     assert list(pairs["base"]) == [root]
+
+
+def test_align_test_names_maps_unique_path_like_names_only():
+    from testpilot_research.pairs import align_test_names
+    analyzer = {"test.beast.FooTest", "a.BarTest", "x.Same", "q.Ok"}
+    runs = {"src.test.beast.FooTest", "one.a.BarTest", "two.a.BarTest", "x.Same", "q.Ok"}
+    # FooTest: one suffix hit -> mapped; BarTest: two hits -> ambiguous; exact names untouched
+    assert align_test_names(analyzer, runs) == {"test.beast.FooTest": "src.test.beast.FooTest"}
