@@ -6,6 +6,7 @@ Each data source registers a subcommand (added milestone by milestone)::
     tp-data defects4j --root D   load Defects4J metadata from a defects4j checkout
     tp-data tcpci --root D       load TCP-CI test histories (D = unpacked datasets/ folder)
     tp-data rtptorrent --root D  load RTPTorrent test histories (D = unpacked folder)
+    tp-data pairs --repos D --jar J   CHANGES + PAIRS for RTPTorrent projects not in TCP-CI
     tp-data discover             screen GitHub Java projects for our own data collection
 """
 
@@ -100,6 +101,71 @@ def _rtptorrent(args: argparse.Namespace) -> int:
     return 0
 
 
+def _pairs(args: argparse.Namespace) -> int:
+    import time
+
+    import pandas as pd
+
+    from testpilot_research import pairs
+    from testpilot_research.schema import LabelSource
+
+    rtp_dir = processed_dir("rtptorrent")
+    runs_all = pd.read_parquet(rtp_dir / "test_runs.parquet")
+    tcp_projects = set(pd.read_parquet(processed_dir("tcpci") / "test_runs.parquet",
+                                       columns=["project"])["project"])
+    projects = sorted(set(runs_all["project"]) - tcp_projects)
+    if args.projects:
+        projects = [p for p in projects if p in args.projects]
+
+    all_changes, all_pairs, report = [], [], []
+    for project in projects:
+        started = time.monotonic()
+        runs = runs_all[runs_all["project"] == project]
+        repo = Path(args.repos) / project.replace("/", "@", 1)
+        order = (runs.dropna(subset=["commit_sha"]).groupby("commit_sha")["build_seq"].min()
+                 .sort_values())
+        commit_pairs = pairs.commit_pairs(repo, list(order.index))
+        commit_pairs = commit_pairs.assign(
+            _seq=commit_pairs["change_id"].map(order)).sort_values("_seq")
+        work = Path(args.work) / project.replace("/", "@", 1)
+        batch = pairs.run_batch(Path(args.jar), repo, commit_pairs, work)
+        changes, impacted, failed = pairs.read_batch(batch, "rtptorrent", project,
+                                                     LabelSource.REAL_CI)
+        table = pairs.build_pairs(runs, changes, impacted, LabelSource.REAL_CI)
+        all_changes.append(changes)
+        all_pairs.append(table)
+        labelled = table.dropna(subset=["label_fails"])
+        fails = labelled[labelled["label_fails"] == 1]
+        report.append({
+            "project": project,
+            "jobs": runs["build_id"].nunique(),
+            "single_commit_jobs": runs.dropna(subset=["commit_sha"])["build_id"].nunique(),
+            "distinct_commits": len(order),
+            "commits_in_repo_with_parent": len(commit_pairs),
+            "merge_commits": int((commit_pairs["parents"] > 1).sum()),
+            "analysed": len(changes),
+            "analysis_failed": failed,
+            "incomplete_analyses": int((~changes["analysis_complete"]).sum()),
+            "pair_jobs": table["build_id"].nunique(),
+            "pair_rows": len(table),
+            "labelled_rows": len(labelled),
+            "failing_rows": len(fails),
+            "failing_jobs": fails["build_id"].nunique(),
+            "failing_rows_statically_reached": int(fails["static_distance"].notna().sum()),
+            "minutes": round((time.monotonic() - started) / 60, 1),
+        })
+        print(report[-1], flush=True)
+
+    changes = pd.concat(all_changes, ignore_index=True)
+    table = pd.concat(all_pairs, ignore_index=True)
+    changes.to_parquet(rtp_dir / "changes.parquet", index=False)
+    table.to_parquet(rtp_dir / "pairs.parquet", index=False)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    pd.DataFrame(report).to_csv(RESULTS_DIR / "pairs_coverage.csv", index=False)
+    print(f"changes: {len(changes)}, pair rows: {len(table)}")
+    return 0
+
+
 def _discover(args: argparse.Namespace) -> int:
     import pandas as pd
 
@@ -131,6 +197,12 @@ def build_parser() -> argparse.ArgumentParser:
     rtp.add_argument("--root", required=True, help="folder holding one <owner@repo> folder each")
     rtp.add_argument("--archive", help="downloaded package.zip, to record its verified md5")
     rtp.set_defaults(func=_rtptorrent)
+    prs = sub.add_parser("pairs", help="build CHANGES and PAIRS from RTPTorrent commits")
+    prs.add_argument("--repos", required=True, help="RTPTorrent repo/ folder (bare Git repos)")
+    prs.add_argument("--jar", required=True, help="testpilot-analyzer CLI jar (batch mode)")
+    prs.add_argument("--work", required=True, help="scratch folder for batch files")
+    prs.add_argument("--projects", nargs="*", help="only these projects (owner/repo)")
+    prs.set_defaults(func=_pairs)
     disc = sub.add_parser("discover", help="screen GitHub Java projects (public metadata only)")
     disc.add_argument("--max-repos", type=int, default=300)
     disc.set_defaults(func=_discover)

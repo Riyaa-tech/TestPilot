@@ -1,0 +1,2 @@
+project,jobs,single_commit_jobs,distinct_commits,commits_in_repo_with_parent,merge_commits,analysed,analysis_failed,incomplete_analyses,pair_jobs,pair_rows,labelled_rows,failing_rows,failing_jobs,failing_rows_statically_reached,minutes
+square/okhttp,9772,5382,2204,2198,1106,2198,0,0,5371,230938,224855,369,321,281,1.6
