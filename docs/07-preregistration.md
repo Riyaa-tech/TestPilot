@@ -130,6 +130,7 @@ A claim that is not confirmed is reported as such. We won't change the rules aft
 - **Engineering change (no change in any value):**
   - `e2_baselines.load` reads one project at a time and stores text columns as compact Arrow strings;
   - `evaluate.features` computes the change-level features (`chg_*`, `cat_*`) once per change (about 14.5k rows) and joins them to the rows, instead of splitting the category text on every row.
-- **Check:** on RTPTorrent, the old and new code give identical rows (all 1,010,827, every column) and an identical feature matrix (`numpy.testing.assert_array_equal`). Research tests 76/76.
+  - training picks the kept rows (memory rule) *before* copying them, instead of copying the whole training slice first (`evaluate.train_rows`, `evaluate.fit_rows`). Added after a second launch was also killed for lack of memory, in E3's second window, again before any output file was written.
+- **Check:** E3 run by the old and new code on four RTPTorrent projects with the 20% rule gives byte-identical output files (all 7). On RTPTorrent, the old and new code give identical rows (all 1,010,827, every column) and an identical feature matrix (`numpy.testing.assert_array_equal`). Research tests 76/76.
 - **Memory rule applied (section 1, decided in advance):** E3, E4 and E6 on TCP-CI keep 20% of label-0 *training* rows (seed 0, weight 5); E5 already used 10%. Calibration, tuning and evaluation use all rows. The rate is fixed before any result and is not tuned.
 - **Everything else stays as pre-registered.**

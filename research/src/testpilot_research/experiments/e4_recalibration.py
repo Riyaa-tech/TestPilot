@@ -61,8 +61,8 @@ def predictions(data: Path, seed: int = 0,
     out = {}
     for name, split in folds(pairs).items():
         part = {s: (split == s).to_numpy() for s in ("train", "val", "test")}
-        model = ev.train(x[part["train"]], y[part["train"]], x[part["val"]], y[part["val"]],
-                         0.95, seed, neg_rate)
+        model = ev.train_rows(x, y, np.flatnonzero(part["train"]), x[part["val"]],
+                              y[part["val"]], 0.95, seed, neg_rate)
         out[name] = {}
         for s in ("val", "test"):
             rows = pairs.loc[part[s], COLS + ["hist_mean_duration_s"]].reset_index(drop=True)

@@ -156,20 +156,39 @@ def negative_sample(y: np.ndarray, rate: float, seed: int = 0) -> tuple[np.ndarr
     return idx, np.where(y[idx] == 1, 1.0, 1.0 / rate)
 
 
-def train(x_train, y_train, x_val, y_val, target_recall: float, seed: int = 0,
-          neg_rate: float = 1.0) -> Model:
+def fit_rows(classifier, x: pd.DataFrame, y: np.ndarray, rows: np.ndarray, seed: int = 0,
+             neg_rate: float = 1.0, weighted: bool = True):
+    """Fit ``classifier`` on rows ``rows`` of ``x`` after the memory rule (docs/07).
+
+    The passing rows to drop are chosen first, so only the kept rows are copied (Deviation 3).
+    Gives the same fit as slicing ``x[rows]`` first and sampling afterwards."""
+    y_rows = np.asarray(y)[rows]
+    if neg_rate >= 1:
+        return classifier.fit(x.iloc[rows], y_rows)
+    idx, weight = negative_sample(y_rows, neg_rate, seed)
+    if weighted:
+        return classifier.fit(x.iloc[rows[idx]], y_rows[idx], sample_weight=weight)
+    return classifier.fit(x.iloc[rows[idx]], y_rows[idx])
+
+
+def train_rows(x, y, rows, x_val, y_val, target_recall: float, seed: int = 0,
+               neg_rate: float = 1.0) -> Model:
+    """Train on rows ``rows`` of ``x``; calibrate on (x_val, y_val)."""
     classifier = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05,
                                                 max_leaf_nodes=31, l2_regularization=1.0,
                                                 early_stopping=False, random_state=seed)
-    idx, weight = negative_sample(np.asarray(y_train), neg_rate, seed)
-    if neg_rate >= 1:
-        classifier.fit(x_train, y_train)
-    else:
-        classifier.fit(x_train.iloc[idx], np.asarray(y_train)[idx], sample_weight=weight)
+    fit_rows(classifier, x, y, np.asarray(rows), seed, neg_rate)
     calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
-    calibrator.fit(classifier.predict_proba(x_val)[:, 1], y_val)
-    p_val = calibrator.predict(classifier.predict_proba(x_val)[:, 1])
+    raw_val = classifier.predict_proba(x_val)[:, 1]
+    calibrator.fit(raw_val, y_val)
+    p_val = calibrator.predict(raw_val)
     return Model(classifier, calibrator, threshold_for_recall(p_val, y_val, target_recall))
+
+
+def train(x_train, y_train, x_val, y_val, target_recall: float, seed: int = 0,
+          neg_rate: float = 1.0) -> Model:
+    return train_rows(x_train, np.asarray(y_train), np.arange(len(x_train)), x_val, y_val,
+                      target_recall, seed, neg_rate)
 
 
 # ---------------------------------------------------------------- metrics

@@ -55,13 +55,13 @@ def folds(pairs: pd.DataFrame) -> dict[str, pd.Series]:
     return {"A": inner.reindex(pairs.index), "B": outer}
 
 
-def balanced_scores(x_train, y_train, x_test, seed: int = 0, neg_rate: float = 1.0) -> np.ndarray:
+def balanced_scores(x, y, rows, x_test, seed: int = 0, neg_rate: float = 1.0) -> np.ndarray:
+    """Balanced-class model trained on rows ``rows`` of ``x``, scored on ``x_test``."""
     clf = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
                                          l2_regularization=1.0, early_stopping=False,
                                          class_weight="balanced", random_state=seed)
-    idx, _ = ev.negative_sample(np.asarray(y_train), neg_rate, seed)
     # class_weight="balanced" re-balances the classes itself, so no extra sample weights.
-    clf.fit(x_train.iloc[idx], np.asarray(y_train)[idx])
+    ev.fit_rows(clf, x, y, rows, seed, neg_rate, weighted=False)
     return clf.predict_proba(x_test)[:, 1]
 
 
@@ -106,13 +106,14 @@ def tune_p(val, facts_val, p_val, base: pol.PolicyConfig, targets=TARGETS):
 
 def run_fold(name, pairs, changes, x, y, split, facts, seed=0, neg_rate=1.0):
     part = {s: (split == s).to_numpy() for s in ("train", "val", "test")}
-    model = ev.train(x[part["train"]], y[part["train"]], x[part["val"]], y[part["val"]],
-                     0.95, seed, neg_rate)
+    train_rows = np.flatnonzero(part["train"])
+    x_val, x_test = x[part["val"]], x[part["test"]]
+    model = ev.train_rows(x, y, train_rows, x_val, y[part["val"]], 0.95, seed, neg_rate)
     val = pairs[part["val"]].reset_index(drop=True)
     test = pairs[part["test"]].reset_index(drop=True)
-    p_val, p_test = model.proba(x[part["val"]]), model.proba(x[part["test"]])
-    score_bal = balanced_scores(x[part["train"]], y[part["train"]], x[part["test"]], seed,
-                                neg_rate)
+    p_val, p_test = model.proba(x_val), model.proba(x_test)
+    score_bal = balanced_scores(x, y, train_rows, x_test, seed, neg_rate)
+    del x_val, x_test
     f_val = facts.merge(val[pol.JOB].drop_duplicates(), on=pol.JOB)
     f_test = facts.merge(test[pol.JOB].drop_duplicates(), on=pol.JOB)
 

@@ -50,7 +50,8 @@ def load_all(rtp: Path, tcpci: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def fit(x, y, train, calib, seed=0) -> ev.Model:
-    return ev.train(x[train], y[train], x[calib], y[calib], TARGET, seed, NEG_RATE)
+    return ev.train_rows(x, y, np.flatnonzero(train), x[calib], y[calib], TARGET, seed,
+                         NEG_RATE)
 
 
 def scores(model, x, rows) -> tuple[np.ndarray, np.ndarray]:
