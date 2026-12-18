@@ -25,7 +25,10 @@ services:
       - "8000"
 
   backend:
-    build: ./backend
+    # Built from the root: the backend includes the analyzer module.
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy

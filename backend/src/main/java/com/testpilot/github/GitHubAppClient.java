@@ -6,7 +6,15 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.testpilot.shadow.ArchiveSnapshot;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.interfaces.RSAPrivateKey;
@@ -16,6 +24,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +57,10 @@ public class GitHubAppClient {
     private final String clientId;
     private final RSAPrivateKey privateKey;
     private final RestClient http;
+    /** For archive downloads: streams the body, never follows redirects by itself. */
+    private final HttpClient download = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
+    private final String apiUrl;
     private final Clock clock;
     private final Map<String, CachedToken> tokens = new ConcurrentHashMap<>();
 
@@ -55,6 +68,7 @@ public class GitHubAppClient {
         this.clientId = props.appClientId();
         this.privateKey = loadKey(props.privateKeyPath());
         this.clock = Clock.systemUTC();
+        this.apiUrl = props.apiUrl().replaceAll("/+$", "");
         SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
         timeouts.setConnectTimeout(Duration.ofSeconds(5));
         timeouts.setReadTimeout(Duration.ofSeconds(15));
@@ -79,10 +93,7 @@ public class GitHubAppClient {
      */
     public void createCheckRun(long installationId, long repoId, String fullName, String sha,
                                String conclusion, String title, String summary) {
-        String[] ownerAndName = fullName.split("/", 2);
-        if (ownerAndName.length != 2) {
-            throw new IllegalArgumentException("repository name must be owner/name");
-        }
+        String[] ownerAndName = ownerAndName(fullName);
         String token = installationToken(installationId, repoId, Map.of("checks", "write"));
         // Owner and name as separate variables: a single {fullName} would encode "/" as %2F.
         http.post().uri("/repos/{owner}/{repo}/check-runs", ownerAndName[0], ownerAndName[1])
@@ -92,6 +103,98 @@ public class GitHubAppClient {
                          "conclusion", conclusion,
                          "output", Map.of("title", title, "summary", summary)))
             .retrieve().toBodilessEntity();
+    }
+
+    private static final Map<String, String> READ_CODE = Map.of("contents", "read");
+
+    /** The first parent of a commit ({@code contents: read}), or empty for a root commit. */
+    public Optional<String> parentSha(long installationId, long repoId, String fullName,
+                                      String sha) {
+        String[] repo = ownerAndName(fullName);
+        String token = installationToken(installationId, repoId, READ_CODE);
+        JsonNode commit = http.get().uri("/repos/{owner}/{repo}/commits/{sha}", repo[0], repo[1],
+                                         requireSha(sha))
+            .header("Authorization", "Bearer " + token).retrieve().body(JsonNode.class);
+        JsonNode parents = commit == null ? null : commit.path("parents");
+        if (parents == null || parents.isEmpty()) {
+            return Optional.empty();
+        }
+        String parent = parents.get(0).path("sha").asString("");
+        return parent.matches("[0-9a-f]{40}") ? Optional.of(parent) : Optional.empty();
+    }
+
+    /**
+     * Downloads the files of one commit ({@code contents: read}, one repository) and reads them
+     * in memory with {@link ArchiveSnapshot}'s safety limits.
+     *
+     * <p>GitHub answers with a redirect to a short-lived download address. The redirect is
+     * followed by hand: only to GitHub's own hosts, and <b>without</b> our token, which the
+     * download address doesn't need.
+     */
+    public ArchiveSnapshot downloadSnapshot(long installationId, long repoId, String fullName,
+                                            String sha, ArchiveSnapshot.Limits limits)
+            throws IOException {
+        String[] repo = ownerAndName(fullName);
+        String token = installationToken(installationId, repoId, READ_CODE);
+        URI first = URI.create(apiUrl + "/repos/" + enc(repo[0]) + "/" + enc(repo[1])
+                               + "/zipball/" + requireSha(sha));
+        try {
+            HttpResponse<InputStream> answer = download.send(HttpRequest.newBuilder(first)
+                    .timeout(Duration.ofSeconds(30)).header("Authorization", "Bearer " + token)
+                    .header("X-GitHub-Api-Version", "2022-11-28").header("User-Agent", "TestPilot")
+                    .GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+            if (answer.statusCode() / 100 == 3) {
+                answer.body().close();
+                URI target = answer.headers().firstValue("Location").map(URI::create)
+                    .orElseThrow(() -> new IOException("redirect without a location"));
+                if (!allowedDownloadHost(target)) {
+                    throw new IOException("redirect to an unexpected host");
+                }
+                answer = download.send(HttpRequest.newBuilder(target).timeout(Duration.ofMinutes(5))
+                        .header("User-Agent", "TestPilot").GET().build(),
+                        HttpResponse.BodyHandlers.ofInputStream());
+            }
+            if (answer.statusCode() != 200) {
+                answer.body().close();
+                throw new IOException("archive download failed: HTTP " + answer.statusCode());
+            }
+            try (InputStream body = answer.body()) {
+                return ArchiveSnapshot.read(body, sha, limits);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted", e);
+        }
+    }
+
+    /** GitHub's download host, or the configured API host itself (a local fake in tests). */
+    boolean allowedDownloadHost(URI target) {
+        URI api = URI.create(apiUrl);
+        boolean sameAsApi = api.getHost() != null && api.getHost().equals(target.getHost())
+            && api.getPort() == target.getPort() && api.getScheme().equals(target.getScheme());
+        boolean codeload = "https".equals(target.getScheme())
+            && "codeload.github.com".equals(target.getHost());
+        return sameAsApi || codeload;
+    }
+
+    private static String[] ownerAndName(String fullName) {
+        String[] parts = fullName.split("/", 2);
+        if (parts.length != 2 || !parts[0].matches("[A-Za-z0-9._-]+")
+                || !parts[1].matches("[A-Za-z0-9._-]+")) {
+            throw new IllegalArgumentException("repository name must be owner/name");
+        }
+        return parts;
+    }
+
+    private static String requireSha(String sha) {
+        if (sha == null || !sha.matches("[0-9a-f]{40}")) {
+            throw new IllegalArgumentException("not a commit sha");
+        }
+        return sha;
+    }
+
+    private static String enc(String s) {
+        return URLEncoder.encode(s, StandardCharsets.UTF_8);
     }
 
     /** An installation token for one repository with only {@code permissions}; cached. */

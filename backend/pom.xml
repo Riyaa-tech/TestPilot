@@ -42,6 +42,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
         </dependency>
+        <!-- Change analysis (parsing only; user code is never run on the server) -->
+        <dependency>
+            <groupId>com.testpilot</groupId>
+            <artifactId>testpilot-analyzer</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- Database: JPA for entities, Flyway for versioned schema migrations -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

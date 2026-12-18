@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.security.KeyPair;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -25,6 +27,11 @@ public final class FakeGitHub implements AutoCloseable {
 
     private final HttpServer server;
     private final List<Request> requests = new CopyOnWriteArrayList<>();
+    /** Zip archives served per commit sha, and each commit's parent. */
+    public final Map<String, byte[]> archives = new ConcurrentHashMap<>();
+    public final Map<String, String> parents = new ConcurrentHashMap<>();
+    /** If set, zipball redirects go to this host instead (to test the host check). */
+    public volatile String redirectHost;
 
     public FakeGitHub() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -41,6 +48,29 @@ public final class FakeGitHub implements AutoCloseable {
             } else if (path.matches("/repos/[^/]+/[^/]+/check-runs")) {
                 status = 201;
                 answer = "{\"id\":1}";
+            } else if (path.matches("/repos/[^/]+/[^/]+/zipball/[0-9a-f]{40}")) {
+                // Like GitHub: a redirect to a short-lived download address.
+                String sha = path.substring(path.lastIndexOf('/') + 1);
+                exchange.getResponseHeaders().add("Location",
+                        redirectHost != null ? redirectHost + "/archive/" + sha
+                                             : url() + "/download/" + sha + ".zip");
+                exchange.sendResponseHeaders(302, -1);
+                exchange.close();
+                return;
+            } else if (path.matches("/download/[0-9a-f]{40}\\.zip")) {
+                byte[] zip = archives.get(path.substring(10, 50));
+                exchange.sendResponseHeaders(zip == null ? 404 : 200, zip == null ? -1 : zip.length);
+                try (OutputStream out = exchange.getResponseBody()) {
+                    if (zip != null) {
+                        out.write(zip);
+                    }
+                }
+                return;
+            } else if (path.matches("/repos/[^/]+/[^/]+/commits/[0-9a-f]{40}")) {
+                String parent = parents.get(path.substring(path.lastIndexOf('/') + 1));
+                status = 200;
+                answer = parent == null ? "{\"parents\":[]}"
+                                        : "{\"parents\":[{\"sha\":\"" + parent + "\"}]}";
             } else {
                 status = 404;
                 answer = "{}";

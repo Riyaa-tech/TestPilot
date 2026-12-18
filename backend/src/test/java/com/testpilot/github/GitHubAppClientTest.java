@@ -8,6 +8,8 @@ import com.nimbusds.jwt.SignedJWT;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import com.testpilot.shadow.ArchiveSnapshot;
+import com.testpilot.shadow.ArchiveSnapshotTest;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,5 +81,52 @@ class GitHubAppClientTest {
         var disabled = new GitHubAppClient(new GitHubProperties("", null, github.url(), "", "", null));
         assertThat(disabled.isEnabled()).isFalse();
         assertThatThrownBy(() -> disabled.appJwt(Instant.now())).isInstanceOf(IllegalStateException.class);
+    }
+    @Test
+    void downloadsACommitWithAReadOnlyTokenAndDoesNotForwardItOnTheRedirect() throws Exception {
+        String sha = "d".repeat(40);
+        github.archives.put(sha, ArchiveSnapshotTest.githubZip(Map.of("src/A.java", "class A {}")));
+
+        var snapshot = client.downloadSnapshot(77, 500, "demo-org/bank", sha,
+                                               ArchiveSnapshot.Limits.DEFAULT);
+
+        assertThat(snapshot.readText("src/A.java")).hasValue("class A {}");
+        assertThat(github.requests().get(0).body()).contains("\"permissions\":{\"contents\":\"read\"}")
+            .contains("\"repository_ids\":[500]");
+        var zipball = github.requests().get(1);
+        assertThat(zipball.path()).isEqualTo("/repos/demo-org/bank/zipball/" + sha);
+        assertThat(zipball.authorization()).isEqualTo("Bearer " + FakeGitHub.INSTALLATION_TOKEN);
+        var download = github.requests().get(2);
+        assertThat(download.path()).isEqualTo("/download/" + sha + ".zip");
+        assertThat(download.authorization()).isNull();
+    }
+
+    @Test
+    void redirectsToOtherHostsAreRefused() {
+        github.redirectHost = "https://evil.example";
+        assertThatThrownBy(() -> client.downloadSnapshot(77, 500, "demo-org/bank", "d".repeat(40),
+                                                         ArchiveSnapshot.Limits.DEFAULT))
+            .isInstanceOf(java.io.IOException.class).hasMessage("redirect to an unexpected host");
+        // Only GitHub's real download host (over https) or the API host itself is allowed.
+        assertThat(client.allowedDownloadHost(java.net.URI.create("https://codeload.github.com/x"))).isTrue();
+        assertThat(client.allowedDownloadHost(java.net.URI.create("http://codeload.github.com/x"))).isFalse();
+        assertThat(client.allowedDownloadHost(java.net.URI.create("https://codeload.github.com.evil.example/x")))
+            .isFalse();
+    }
+
+    @Test
+    void findsTheParentOfACommit() {
+        github.parents.put("e".repeat(40), "f".repeat(40));
+
+        assertThat(client.parentSha(77, 500, "demo-org/bank", "e".repeat(40))).hasValue("f".repeat(40));
+        assertThat(client.parentSha(77, 500, "demo-org/bank", "1".repeat(40))).isEmpty();
+    }
+
+    @Test
+    void refusesStrangeRepositoryNamesAndShas() {
+        assertThatThrownBy(() -> client.parentSha(77, 500, "demo-org/../../admin", "e".repeat(40)))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.parentSha(77, 500, "demo-org/bank", "main"))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

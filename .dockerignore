@@ -1,0 +1,13 @@
+# Only the backend image is built from the repository root; it needs the Maven modules only.
+**/target
+**/node_modules
+**/.venv
+**/__pycache__
+.git
+research
+frontend
+ml-service
+action
+docs
+*.pem
+.env
