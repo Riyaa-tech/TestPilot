@@ -4,7 +4,7 @@ An intelligent regression testing and test optimization platform (final-year B.T
 
 TestPilot watches GitHub pushes, works out which tests a change can affect, and tells GitHub Actions to run only those, falling back to the full test suite whenever it isn't confident enough.
 
-**Current stage:** Milestone 4 (research data pipeline + first experiment) complete. See the roadmap in the evaluation report.
+**Current stage:** Milestone 5 (training data from real CI + baselines and first model) complete. See the roadmap in the evaluation report.
 
 ## Quick start
 
@@ -32,3 +32,4 @@ docker compose up --build
 2. [Foundations (M2)](docs/02-m2-foundations.md): what was built, why, how to run, milestone report
 3. [Analysis core (M3)](docs/03-m3-analysis-core.md): how change analysis works, tests with hand-derived answers, real-project check
 4. [Research data pipeline (M4)](docs/04-m4-data-pipeline.md): datasets, noise rules, leak-free splits, experiment E1 on 854 real bugs
+5. [Training data and baselines (M5)](docs/05-m5-training-data-and-baselines.md): PAIRS from 13,328 real CI commits, flaky-rule correction, experiment E2 (baselines B1–B4 with confidence intervals)
