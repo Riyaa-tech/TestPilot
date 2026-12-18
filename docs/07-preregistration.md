@@ -122,3 +122,4 @@ A claim that is not confirmed is reported as such. We won't change the rules aft
 
   `analysis_complete` (any parse problem) is still stored and reported.
 - **Consistency:** jar `analyzer-v3.jar`. Both datasets' PAIRS are rebuilt with it. **The E3 dev run on RTPTorrent is redone** (Layer 0 affects P), and its numbers are reported next to the M6 ones. E4 (method B) doesn't use Layer 0, so `e4_frozen.json` is unchanged.
+- **Outcome on dev (checked before confirmation):** with analyzer v3 and the new rule, the E3 dev rerun on RTPTorrent gives **identical** pooled results for every method and target (largest change 0.0; `research/results/e3_policies_dev_v3.csv`). The M6 numbers in docs/06 stand unchanged.
