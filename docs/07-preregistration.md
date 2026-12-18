@@ -123,3 +123,13 @@ A claim that is not confirmed is reported as such. We won't change the rules aft
   `analysis_complete` (any parse problem) is still stored and reported.
 - **Consistency:** jar `analyzer-v3.jar`. Both datasets' PAIRS are rebuilt with it. **The E3 dev run on RTPTorrent is redone** (Layer 0 affects P), and its numbers are reported next to the M6 ones. E4 (method B) doesn't use Layer 0, so `e4_frozen.json` is unchanged.
 - **Outcome on dev (checked before confirmation):** with analyzer v3 and the new rule, the E3 dev rerun on RTPTorrent gives **identical** pooled results for every method and target (largest change 0.0; `research/results/e3_policies_dev_v3.csv`). The M6 numbers in docs/06 stand unchanged.
+
+### Deviation 3: memory engineering, plus the pre-registered memory rule
+
+- **Found:** the first confirmatory launch on TCP-CI (12.2M PAIRS rows, about 12× RTPTorrent) was killed by the operating system for lack of memory within ~30 s, **while loading the data**, before any model was trained or any number was produced. No confirmatory result exists from that attempt.
+- **Engineering change (no change in any value):**
+  - `e2_baselines.load` reads one project at a time and stores text columns as compact Arrow strings;
+  - `evaluate.features` computes the change-level features (`chg_*`, `cat_*`) once per change (about 14.5k rows) and joins them to the rows, instead of splitting the category text on every row.
+- **Check:** on RTPTorrent, the old and new code give identical rows (all 1,010,827, every column) and an identical feature matrix (`numpy.testing.assert_array_equal`). Research tests 76/76.
+- **Memory rule applied (section 1, decided in advance):** E3, E4 and E6 on TCP-CI keep 20% of label-0 *training* rows (seed 0, weight 5); E5 already used 10%. Calibration, tuning and evaluation use all rows. The rate is fixed before any result and is not tuned.
+- **Everything else stays as pre-registered.**

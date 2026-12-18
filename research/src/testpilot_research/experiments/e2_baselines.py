@@ -27,14 +27,31 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 from testpilot_research import evaluate as ev
 
+STRING_COLUMNS = ("source", "project", "build_id", "change_id", "test_class", "label_source")
+
 
 def load(data: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
-    pairs = pd.read_parquet(data / "pairs.parquet")
+    """Labelled PAIRS rows with the real duration of each run, plus CHANGES.
+
+    Read one project at a time, with text stored as Arrow strings, so 12M-row tables fit in
+    memory (docs/07 Deviation 3). Rows keep the order of the PAIRS file.
+    """
+    import pyarrow.parquet as pq
+
     changes = pd.read_parquet(data / "changes.parquet")
-    runs = pd.read_parquet(data / "test_runs.parquet",
-                           columns=["project", "build_id", "test_class", "duration_s"])
-    pairs = ev.labelled(pairs).merge(runs, on=["project", "build_id", "test_class"], how="left")
-    return pairs, changes
+    order = pq.read_table(data / "pairs.parquet", columns=["project"]).column("project")
+    frames = []
+    for project in order.unique().to_pylist():
+        pairs = ev.labelled(pd.read_parquet(data / "pairs.parquet",
+                                            filters=[("project", "==", project)]))
+        runs = pd.read_parquet(data / "test_runs.parquet",
+                               columns=["project", "build_id", "test_class", "duration_s"],
+                               filters=[("project", "==", project)])
+        pairs = pairs.merge(runs, on=["project", "build_id", "test_class"], how="left")
+        for column in STRING_COLUMNS:
+            pairs[column] = pairs[column].astype("string[pyarrow]")
+        frames.append(pairs)
+    return pd.concat(frames, ignore_index=True), changes
 
 
 def methods(test: pd.DataFrame, p_test: np.ndarray, threshold: float) -> dict[str, pd.Series]:

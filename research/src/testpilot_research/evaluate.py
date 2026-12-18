@@ -52,11 +52,31 @@ def assign_split(pairs: pd.DataFrame, fractions=(0.6, 0.2, 0.2)) -> pd.Series:
     return split
 
 
+CHANGE_COLUMNS = ("files_changed", "java_main_files", "java_test_files", "lines_added",
+                  "lines_deleted", "changed_types", "new_types", "new_methods",
+                  "unreached_changed_types", "impacted_tests", "test_classes")
+
+
+def change_features(changes: pd.DataFrame) -> pd.DataFrame:
+    """Change-level features, one row per (project, change_id); joined to rows by features().
+
+    Computed once per change instead of once per (job, test) row, which matters for memory
+    on 12M-row tables (docs/07 Deviation 3). Same values as before.
+    """
+    c = changes.drop_duplicates(["project", "change_id"]).set_index(["project", "change_id"])
+    out = pd.DataFrame(index=c.index)
+    for column in CHANGE_COLUMNS:
+        out[f"chg_{column}"] = c[column].astype(float)
+    out["chg_impacted_share"] = out["chg_impacted_tests"] / out["chg_test_classes"].where(
+        out["chg_test_classes"] > 0)
+    split = c["categories"].fillna("").str.split(";")
+    for name in CATEGORY_NAMES:
+        out[f"cat_{name}"] = split.map(lambda cats, n=name: n in cats).astype(float)
+    return out
+
+
 def features(pairs: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
     """Numeric feature table aligned with ``pairs`` (NaN allowed; the model handles it)."""
-    c = changes.set_index(["project", "change_id"])
-    joined = c.reindex(pd.MultiIndex.from_frame(pairs[["project", "change_id"]]))
-    joined.index = pairs.index
     runs = pairs["hist_runs"].astype(float)
     x = pd.DataFrame({
         "static_reachable": pairs["static_distance"].notna().astype(float),
@@ -69,16 +89,16 @@ def features(pairs: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
         "hist_last_failure_age": pairs["hist_last_failure_age"].astype(float),
         "hist_mean_duration_s": pairs["hist_mean_duration_s"].astype(float),
     }, index=pairs.index)
-    for column in ("files_changed", "java_main_files", "java_test_files", "lines_added",
-                   "lines_deleted", "changed_types", "new_types", "new_methods",
-                   "unreached_changed_types", "impacted_tests", "test_classes"):
-        x[f"chg_{column}"] = joined[column].astype(float)
-    x["chg_impacted_share"] = x["chg_impacted_tests"] / x["chg_test_classes"].where(
-        x["chg_test_classes"] > 0)
-    categories = joined["categories"].fillna("")
-    for name in CATEGORY_NAMES:
-        x[f"cat_{name}"] = categories.str.split(";").map(lambda cats, n=name: n in cats).astype(
-            float)
+    cf = change_features(changes)
+    keys = pd.MultiIndex.from_arrays([pairs["project"].astype(object),
+                                      pairs["change_id"].astype(object)])
+    position = cf.index.get_indexer(keys)
+    values = cf.to_numpy(dtype=float)
+    joined = np.full((len(pairs), values.shape[1]), np.nan)
+    found = position >= 0
+    joined[found] = values[position[found]]
+    for i, name in enumerate(cf.columns):
+        x[name] = joined[:, i]
     return x
 
 
