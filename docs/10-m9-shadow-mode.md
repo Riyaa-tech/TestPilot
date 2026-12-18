@@ -146,7 +146,7 @@ These are deliberate. They must be reported if live shadow results are compared 
 - The Docker image build couldn't be checked in this development sandbox (its network proxy blocks Maven inside `docker build`). CI's "Docker images build" job checks it.
 - ML ranker not in shadow mode yet (section 4).
 - Only Java/Maven-style layouts (`src/main/java`, `src/test/java`) are analysed, as in the research.
-- No dashboard yet: the shadow results are in the database and the check runs only.
+- No dashboard yet: the shadow results are in the database and the check runs only. (Added in M10, docs/11.)
 
 **Overall progress: ~78%.**
 
