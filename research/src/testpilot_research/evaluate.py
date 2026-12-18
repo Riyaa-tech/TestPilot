@@ -75,31 +75,46 @@ def change_features(changes: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+ROW_FEATURES = ("static_reachable", "static_distance", "via_subtype", "hist_runs",
+                "hist_failures", "hist_failure_rate", "hist_recent_failures",
+                "hist_last_failure_age", "hist_mean_duration_s")
+
+
 def features(pairs: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
-    """Numeric feature table aligned with ``pairs`` (NaN allowed; the model handles it)."""
-    runs = pairs["hist_runs"].astype(float)
-    x = pd.DataFrame({
-        "static_reachable": pairs["static_distance"].notna().astype(float),
-        "static_distance": pairs["static_distance"].astype(float),
-        "via_subtype": pairs["path_has_subtype_edge"].astype(float),
-        "hist_runs": runs,
-        "hist_failures": pairs["hist_failures"].astype(float),
-        "hist_failure_rate": pairs["hist_failures"].astype(float) / runs.where(runs > 0),
-        "hist_recent_failures": pairs["hist_recent_failures"].astype(float),
-        "hist_last_failure_age": pairs["hist_last_failure_age"].astype(float),
-        "hist_mean_duration_s": pairs["hist_mean_duration_s"].astype(float),
-    }, index=pairs.index)
+    """Numeric feature table aligned with ``pairs`` (NaN allowed; the model handles it).
+
+    Filled column by column into one float64 array, so that 12M-row tables need no
+    temporary copies (docs/07 Deviation 3).
+    """
     cf = change_features(changes)
-    keys = pd.MultiIndex.from_arrays([pairs["project"].astype(object),
-                                      pairs["change_id"].astype(object)])
+    names = list(ROW_FEATURES) + list(cf.columns)
+    out = np.empty((len(pairs), len(names)))
+
+    def col(name: str) -> np.ndarray:
+        return pairs[name].to_numpy(dtype=float, na_value=np.nan)
+
+    out[:, 0] = pairs["static_distance"].notna().to_numpy(dtype=float)
+    out[:, 1] = col("static_distance")
+    out[:, 2] = col("path_has_subtype_edge")
+    out[:, 3] = col("hist_runs")
+    out[:, 4] = col("hist_failures")
+    runs = out[:, 3]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        out[:, 5] = np.where(runs > 0, out[:, 4] / runs, np.nan)
+    out[:, 6] = col("hist_recent_failures")
+    out[:, 7] = col("hist_last_failure_age")
+    out[:, 8] = col("hist_mean_duration_s")
+
+    keys = pd.MultiIndex.from_arrays([pairs["project"], pairs["change_id"]])
     position = cf.index.get_indexer(keys)
-    values = cf.to_numpy(dtype=float)
-    joined = np.full((len(pairs), values.shape[1]), np.nan)
+    del keys
     found = position >= 0
-    joined[found] = values[position[found]]
-    for i, name in enumerate(cf.columns):
-        x[name] = joined[:, i]
-    return x
+    values = cf.to_numpy(dtype=float)
+    for i in range(values.shape[1]):
+        column = out[:, len(ROW_FEATURES) + i]
+        column[:] = np.nan
+        column[found] = values[position[found], i]
+    return pd.DataFrame(out, columns=names, index=pairs.index, copy=False)
 
 
 # ---------------------------------------------------------------- model
