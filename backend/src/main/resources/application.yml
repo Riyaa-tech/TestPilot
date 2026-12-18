@@ -22,6 +22,10 @@ testpilot:
     api-url: ${GITHUB_API_URL:https://api.github.com}
     oidc:
       audience: ${TESTPILOT_OIDC_AUDIENCE:testpilot}
+  login:
+    # The GitHub App's client secret (from its settings page). Empty = dashboard login off.
+    client-secret: ${GITHUB_APP_CLIENT_SECRET:}
+    github-web-url: ${GITHUB_WEB_URL:https://github.com}
   jobs:
     # Background jobs (shadow analysis) are polled from the database.
     scheduler-enabled: ${TESTPILOT_JOBS_ENABLED:true}
@@ -43,3 +47,14 @@ management:
 server:
   port: 8080
   shutdown: graceful
+  # Behind the dashboard's nginx: trust its X-Forwarded-* headers (private networks only), so
+  # login redirects use the public address.
+  forward-headers-strategy: native
+  servlet:
+    session:
+      # A dashboard session ends after 2 hours without use; access is re-read at the next login.
+      timeout: 2h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${TESTPILOT_SECURE_COOKIES:true}

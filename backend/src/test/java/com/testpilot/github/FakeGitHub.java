@@ -30,6 +30,12 @@ public final class FakeGitHub implements AutoCloseable {
     /** Zip archives served per commit sha, and each commit's parent. */
     public final Map<String, byte[]> archives = new ConcurrentHashMap<>();
     public final Map<String, String> parents = new ConcurrentHashMap<>();
+    /** The signed-in person (GET /user), and per installation id the repositories they can see. */
+    public volatile String user = "{\"id\":9001,\"login\":\"asha\",\"avatar_url\":\"https://avatars.example/asha\"}";
+    public final Map<Long, String> userRepositories = new ConcurrentHashMap<>();
+    /** If true, the person's installation list fails (GitHub trouble during login). */
+    public volatile boolean userApiDown;
+    public static final String USER_TOKEN = "ghu_fakeUserToken";
     /** If set, zipball redirects go to this host instead (to test the host check). */
     public volatile String redirectHost;
 
@@ -38,6 +44,10 @@ public final class FakeGitHub implements AutoCloseable {
         server.createContext("/", exchange -> {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             String path = exchange.getRequestURI().getRawPath();
+            String query = exchange.getRequestURI().getRawQuery();
+            if (query != null && query.contains("page=") && !query.contains("page=1") && path.startsWith("/user/")) {
+                path = "/empty-page"; // only one page of results
+            }
             requests.add(new Request(exchange.getRequestMethod(), path,
                     exchange.getRequestHeaders().getFirst("Authorization"), body));
             String answer;
@@ -71,6 +81,20 @@ public final class FakeGitHub implements AutoCloseable {
                 status = 200;
                 answer = parent == null ? "{\"parents\":[]}"
                                         : "{\"parents\":[{\"sha\":\"" + parent + "\"}]}";
+            } else if (path.equals("/login/oauth/access_token")) {
+                status = 200;
+                answer = "{\"access_token\":\"" + USER_TOKEN + "\",\"token_type\":\"bearer\",\"scope\":\"\"}";
+            } else if (path.equals("/user")) {
+                status = 200;
+                answer = user;
+            } else if (path.equals("/user/installations")) {
+                status = userApiDown ? 500 : 200;
+                answer = "{\"installations\":[" + String.join(",", userRepositories.keySet().stream()
+                    .map(id -> "{\"id\":" + id + "}").toList()) + "]}";
+            } else if (path.matches("/user/installations/\\d+/repositories")) {
+                status = 200;
+                long id = Long.parseLong(path.split("/")[3]);
+                answer = "{\"repositories\":" + userRepositories.getOrDefault(id, "[]") + "}";
             } else {
                 status = 404;
                 answer = "{}";

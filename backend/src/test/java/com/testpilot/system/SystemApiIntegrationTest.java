@@ -50,9 +50,18 @@ class SystemApiIntegrationTest {
         // Without credentials: 401 (log in first).
         mockMvc.perform(get("/api/v1/projects"))
             .andExpect(status().isUnauthorized());
-        // Even a valid Actions token opens only the Action endpoints: 403 everywhere else.
+        // An Actions token opens only the Action endpoints: elsewhere it counts for nothing.
         String token = TestTokens.token(500, "a".repeat(40), 1, c -> { });
         mockMvc.perform(get("/api/v1/projects").header("Authorization", "Bearer " + token))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void withoutAClientSecretLoginIsOffAndItsUrlIsDenied() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/config"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.loginEnabled").value(false));
+        mockMvc.perform(get("/oauth2/authorization/github"))
+            .andExpect(status().isUnauthorized());
     }
 }
