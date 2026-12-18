@@ -1,6 +1,8 @@
 package com.testpilot.github;
 
 import com.testpilot.results.ResultsController.ResultsStored;
+import com.testpilot.shadow.ShadowEvaluator;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,10 +26,12 @@ public class CheckRunPublisher {
 
     private final GitHubAppClient github;
     private final JdbcClient jdbc;
+    private final ShadowEvaluator shadow;
 
-    public CheckRunPublisher(GitHubAppClient github, JdbcClient jdbc) {
+    public CheckRunPublisher(GitHubAppClient github, JdbcClient jdbc, ShadowEvaluator shadow) {
         this.github = github;
         this.jdbc = jdbc;
+        this.shadow = shadow;
     }
 
     @Async
@@ -50,9 +54,11 @@ public class CheckRunPublisher {
                     WHERE t.id = :run""")
                 .param("run", event.testRunId()).query().singleRow();
             long failed = num(row, "failures") + num(row, "errors");
+            shadow.evaluateIfReady(event.selectionId()); // harmless if already scored
+            List<String> shadowLines = shadow.describe(event.selectionId());
             github.createCheckRun(num(row, "github_installation_id"), num(row, "github_repo_id"),
                     (String) row.get("full_name"), ((String) row.get("sha")).trim(),
-                    failed > 0 ? "neutral" : "success", title(row, failed), summary(row, failed));
+                    failed > 0 ? "neutral" : "success", title(row, failed), summary(row, failed, shadowLines));
         } catch (RuntimeException e) {
             // Logged without request details: they could contain a token.
             log.warn("Could not post the TestPilot check run for test run {}: {}",
@@ -66,8 +72,8 @@ public class CheckRunPublisher {
                           : "%s: %d tests passed".formatted(scope, num(row, "tests"));
     }
 
-    static String summary(Map<String, Object> row, long failed) {
-        return """
+    static String summary(Map<String, Object> row, long failed, List<String> shadowLines) {
+        String text = """
             **Decision:** %s. %s
 
             | Test classes | Tests | Failed | Skipped | Test time |
@@ -76,6 +82,12 @@ public class CheckRunPublisher {
             """.formatted(row.get("decision"), row.get("reason_text"), num(row, "classes"),
                           num(row, "tests"), failed, num(row, "skipped"),
                           num(row, "duration_ms") / 1000.0);
+        if (shadowLines.isEmpty()) {
+            return text;
+        }
+        // Shadow mode: what TestPilot's selectors would have done. Nothing was skipped.
+        return text + "\n**Shadow mode** (for evaluation only; every test still ran):\n\n"
+            + String.join("\n", shadowLines.stream().map(l -> "- " + l).toList()) + "\n";
     }
 
     private static long num(Map<String, Object> row, String column) {
