@@ -32,6 +32,7 @@ public final class AnalyzerCli {
         Usage:
           --repo <git dir> --base <revision> --head <revision>   analyse two commits of a local Git repository
           --base-dir <dir> --head-dir <dir>                       analyse two folders
+          --repo <git dir> --pairs <file> --out <file.jsonl>      batch: one 'id base head' per line
         Options:
           --out <file>   write JSON to a file instead of standard output
           --pretty       indent the JSON
@@ -65,6 +66,10 @@ public final class AnalyzerCli {
             }
         }
 
+        boolean batchMode = options.containsKey("--repo") && options.containsKey("--pairs");
+        if (batchMode) {
+            return runBatch(options, err);
+        }
         boolean gitMode = options.containsKey("--repo") && options.containsKey("--base") && options.containsKey("--head");
         boolean dirMode = options.containsKey("--base-dir") && options.containsKey("--head-dir");
         if (gitMode == dirMode) {
@@ -104,6 +109,25 @@ public final class AnalyzerCli {
             return 0;
         } catch (IOException | RuntimeException e) {
             err.println("Analysis failed: " + e.getMessage());
+            return 1;
+        }
+    }
+
+    private static int runBatch(Map<String, String> options, PrintStream err) {
+        if (!options.containsKey("--out")) {
+            err.println("--pairs needs --out <file.jsonl>");
+            return 2;
+        }
+        var layout = new SourceLayout(options.containsKey("--test-dirs")
+            ? List.of(options.get("--test-dirs").split(",")) : List.of());
+        var analyzer = new ChangeAnalyzer(layout, !options.containsKey("--no-subtype-edges"));
+        try (Git git = Git.open(Path.of(options.get("--repo")).toFile())) {
+            var pairs = BatchAnalysis.readPairs(Path.of(options.get("--pairs")));
+            int failed = BatchAnalysis.run(git.getRepository(), pairs, analyzer, Path.of(options.get("--out")));
+            err.println("analysed " + (pairs.size() - failed) + " of " + pairs.size() + " pairs");
+            return 0;
+        } catch (IOException | RuntimeException e) {
+            err.println("Batch failed: " + e.getMessage());
             return 1;
         }
     }

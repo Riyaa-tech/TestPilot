@@ -46,6 +46,8 @@ public final class ChangeAnalyzer {
 
     private final JavaSourceParser parser = new JavaSourceParser();
     private final Map<String, ParseResult> parseCache = new HashMap<>();
+    /** Cache keys used by the current/last {@link #analyze} call; used to bound the cache. */
+    private final java.util.Set<String> usedKeys = new java.util.HashSet<>();
     private final SourceLayout layout;
     private final boolean subtypeEdges;
 
@@ -64,6 +66,25 @@ public final class ChangeAnalyzer {
     }
 
     public ChangeAnalysis analyze(ProjectSnapshot base, ProjectSnapshot head) {
+        usedKeys.clear();
+        try {
+            return analyzeUncached(base, head);
+        } finally {
+            // Batch mode analyses thousands of commits in one process. Consecutive commits share
+            // almost all files, so keeping only what the last commit used bounds memory while
+            // keeping nearly every cache hit.
+            if (parseCache.size() > 2 * usedKeys.size() + 1000) {
+                parseCache.keySet().retainAll(usedKeys);
+            }
+        }
+    }
+
+    /** Number of parsed files currently cached (for tests and diagnostics). */
+    public int cachedFiles() {
+        return parseCache.size();
+    }
+
+    private ChangeAnalysis analyzeUncached(ProjectSnapshot base, ProjectSnapshot head) {
         long started = System.nanoTime();
         List<ParseProblem> problems = new ArrayList<>();
 
@@ -170,6 +191,7 @@ public final class ChangeAnalyzer {
     private java.util.Optional<JavaFileModel> parseOne(ProjectSnapshot snapshot, String path,
                                                        List<ParseProblem> problems) {
         String cacheKey = path + "@" + snapshot.contentId(path);
+        usedKeys.add(cacheKey);
         ParseResult result = parseCache.computeIfAbsent(cacheKey, key -> {
             String source = snapshot.readText(path).orElse("");
             SourceSet sourceSet = FileClassifier.classify(path, layout) == FileCategory.JAVA_TEST ? SourceSet.TEST : SourceSet.MAIN;
