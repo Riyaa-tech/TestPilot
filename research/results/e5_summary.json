@@ -1,0 +1,6 @@
+{
+  "target": 0.95,
+  "neg_rate": 0.1,
+  "seed": 0,
+  "seen_threshold": 0.00011245014505945626
+}

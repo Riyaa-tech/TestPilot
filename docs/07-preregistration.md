@@ -1,5 +1,7 @@
 # Pre-registration: confirmatory tests on TCP-CI (held-out data)
 
+> **Results:** see [docs/08](08-m7-confirmation-results.md). This file is unchanged apart from this note and the deviations recorded before results.
+
 **Why this file exists.** In M5 and M6 every method was developed and tuned on RTPTorrent. If we kept changing methods until they looked good on the same data, the results would be over-optimistic. So:
 
 1. **Development set:** RTPTorrent (12 projects). Used for everything so far, including method B (E4 dev).

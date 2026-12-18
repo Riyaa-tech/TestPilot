@@ -1,0 +1,11 @@
+claim,confirmed,evidence
+C1,False,"B5_80_50_calibrated FULL 0.973, B5_80_50_balanced FULL 0.414"
+C2,False,"B4@0.9 catch 0.896, B4@0.95 catch 0.952"
+C3,False,"@0.9: P 0.881 vs B4 0.896, time P-B4 0.212 CI (0.1989, 0.2257); @0.95: P 0.937 vs B4 0.952, time P-B4 0.003 CI (-0.009, 0.0158)"
+C4,True,"at P@0.95 time 0.604: B4_cost best 0.981, P best 0.928"
+C5,False,B4_cost@0.99 0.991/0.829 vs P@0.95 0.937/0.604
+C6,True,B4_cost@0.95 new code 0.918 (n=182) vs none 0.954 (n=543)
+C7,True,cost@0.95: B 0.927/0.620 vs fixed+full 0.956/0.436; p@0.95: B 0.955/0.764 vs fixed+full 0.963/0.678
+C8,True,"B_oracle cost@0.95 catch 0.932, time 0.370"
+C9,True,pooled PR-AUC seen 0.2718 vs LOPO 0.2385; seen wins 10/19 projects with >= 5 failing jobs
+C10,True,"catch/time seen 0.937/0.224, LOPO 0.937/0.471"

@@ -1,0 +1,58 @@
+method,target,decision,reason,jobs,share
+B5_80_50_calibrated,,EXPANDED,"a score in [0.5, 0.8)",153,0.022
+B5_80_50_calibrated,,FULL,top score < 0.5,6753,0.9725
+B5_80_50_calibrated,,SELECTIVE,scores >= 0.8,38,0.0055
+B5_80_50_balanced,,EXPANDED,"a score in [0.5, 0.8)",3225,0.4644
+B5_80_50_balanced,,FULL,top score < 0.5,2878,0.4145
+B5_80_50_balanced,,SELECTIVE,scores >= 0.8,841,0.1211
+P,0.9,EXPANDED,new or untested code,1706,0.2457
+P,0.9,FULL,analysis incomplete,1,0.0001
+P,0.9,FULL,build or CI file,1436,0.2068
+P,0.9,FULL,selection too expensive,1419,0.2043
+P,0.9,SELECTIVE,risk budget,2382,0.343
+P_cost_aware,0.9,EXPANDED,new or untested code,1863,0.2683
+P_cost_aware,0.9,FULL,analysis incomplete,1,0.0001
+P_cost_aware,0.9,FULL,build or CI file,1436,0.2068
+P_cost_aware,0.9,FULL,novelty,40,0.0058
+P_cost_aware,0.9,FULL,selection too expensive,935,0.1346
+P_cost_aware,0.9,SELECTIVE,risk budget,2669,0.3844
+P_no_layer3,0.9,FULL,analysis incomplete,1,0.0001
+P_no_layer3,0.9,FULL,build or CI file,1436,0.2068
+P_no_layer3,0.9,SELECTIVE,risk budget,5507,0.7931
+P_no_layer0,0.9,EXPANDED,new or untested code,1664,0.2396
+P_no_layer0,0.9,FULL,novelty,54,0.0078
+P_no_layer0,0.9,FULL,selection too expensive,2150,0.3096
+P_no_layer0,0.9,SELECTIVE,risk budget,3076,0.443
+P,0.95,EXPANDED,new or untested code,1488,0.2143
+P,0.95,FULL,analysis incomplete,1,0.0001
+P,0.95,FULL,build or CI file,1436,0.2068
+P,0.95,FULL,selection too expensive,1944,0.28
+P,0.95,SELECTIVE,risk budget,2075,0.2988
+P_cost_aware,0.95,EXPANDED,new or untested code,1657,0.2386
+P_cost_aware,0.95,FULL,analysis incomplete,1,0.0001
+P_cost_aware,0.95,FULL,build or CI file,1436,0.2068
+P_cost_aware,0.95,FULL,novelty,88,0.0127
+P_cost_aware,0.95,FULL,selection too expensive,1254,0.1806
+P_cost_aware,0.95,SELECTIVE,risk budget,2508,0.3612
+P_no_layer3,0.95,FULL,analysis incomplete,1,0.0001
+P_no_layer3,0.95,FULL,build or CI file,1436,0.2068
+P_no_layer3,0.95,SELECTIVE,risk budget,5507,0.7931
+P_no_layer0,0.95,EXPANDED,new or untested code,1295,0.1865
+P_no_layer0,0.95,FULL,selection too expensive,3310,0.4767
+P_no_layer0,0.95,SELECTIVE,risk budget,2339,0.3368
+P,0.99,EXPANDED,new or untested code,729,0.105
+P,0.99,FULL,analysis incomplete,1,0.0001
+P,0.99,FULL,build or CI file,1436,0.2068
+P,0.99,FULL,selection too expensive,3961,0.5704
+P,0.99,SELECTIVE,risk budget,817,0.1177
+P_cost_aware,0.99,EXPANDED,new or untested code,772,0.1112
+P_cost_aware,0.99,FULL,analysis incomplete,1,0.0001
+P_cost_aware,0.99,FULL,build or CI file,1436,0.2068
+P_cost_aware,0.99,FULL,selection too expensive,3610,0.5199
+P_cost_aware,0.99,SELECTIVE,risk budget,1125,0.162
+P_no_layer3,0.99,FULL,analysis incomplete,1,0.0001
+P_no_layer3,0.99,FULL,build or CI file,1436,0.2068
+P_no_layer3,0.99,SELECTIVE,risk budget,5507,0.7931
+P_no_layer0,0.99,EXPANDED,new or untested code,652,0.0939
+P_no_layer0,0.99,FULL,selection too expensive,5351,0.7706
+P_no_layer0,0.99,SELECTIVE,risk budget,941,0.1355
