@@ -47,3 +47,21 @@ def test_selection_metrics_by_hand():
     assert m["failing_tests_caught"] == round(2 / 3, 4)
     assert m["tests_run_share"] == round(2 / 6, 4)
     assert m["time_run_share"] == round(15 / 200, 4)
+
+
+def test_brier_skill_is_zero_for_the_base_rate_and_one_for_perfect():
+    from testpilot_research.evaluate import brier_skill
+
+    y = np.array([1, 0, 0, 0])
+    assert abs(brier_skill(np.full(4, 0.25), y)) < 1e-12
+    assert brier_skill(y.astype(float), y) == 1.0
+
+
+def test_bootstrap_interval_contains_the_point_estimate():
+    from testpilot_research.evaluate import bootstrap
+
+    rows = pd.DataFrame({"project": "p", "build_id": [str(i // 2) for i in range(40)],
+                         "label_fails": [1, 0] * 20, "duration_s": 1.0})
+    selected = pd.Series([i % 4 == 0 for i in range(40)])   # catches every other failing job
+    lo, hi = bootstrap(rows, selected, n=300)["failing_jobs_caught_ci"]
+    assert lo <= 0.5 <= hi

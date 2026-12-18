@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 from testpilot_research import evaluate as ev
 
@@ -57,12 +58,15 @@ def run(data: Path, out: Path, target_recall: float, seed: int = 0) -> dict:
     test = pairs[part["test"]].reset_index(drop=True)
     x_test, y_test = x[part["test"]], y[part["test"]]
     p_raw = model.classifier.predict_proba(x_test)[:, 1]
+    # Same check on validation: how good are the probabilities where they were calibrated?
+    p_val = model.proba(x[part["val"]])
     p_cal = model.calibrator.predict(p_raw)
 
     rows = []
     chosen = methods(test, p_cal, model.threshold)
     for name, selected in chosen.items():
-        rows.append({"project": "ALL", "method": name, **ev.selection_metrics(test, selected)})
+        rows.append({"project": "ALL", "method": name, **ev.selection_metrics(test, selected),
+                     **ev.bootstrap(test, selected, seed=seed)})
         for project, idx in test.groupby("project").groups.items():
             rows.append({"project": project, "method": name,
                          **ev.selection_metrics(test.loc[idx], selected.loc[idx])})
@@ -73,11 +77,23 @@ def run(data: Path, out: Path, target_recall: float, seed: int = 0) -> dict:
         "threshold": model.threshold,
         "rows": {s: int(part[s].sum()) for s in part},
         "failing_rows": {s: int(y[part[s]].sum()) for s in part},
+        "ranking_test": {
+            "roc_auc": float(roc_auc_score(y_test, p_cal)),
+            "pr_auc": float(average_precision_score(y_test, p_cal)),
+            "pr_auc_of_random": float(y_test.mean()),
+        },
         "calibration_test": {
+            "brier_skill_raw": ev.brier_skill(p_raw, y_test),
+            "brier_skill_calibrated": ev.brier_skill(p_cal, y_test),
             "brier_raw": ev.brier(p_raw, y_test), "brier_calibrated": ev.brier(p_cal, y_test),
             "ece_raw": ev.ece(p_raw, y_test), "ece_calibrated": ev.ece(p_cal, y_test),
             "base_rate": float(y_test.mean()),
         },
+        "calibration_val": {
+            "brier_skill_calibrated": ev.brier_skill(p_val, y[part["val"]]),
+            "recall_at_threshold": float((p_val[y[part["val"]] == 1] >= model.threshold).mean()),
+        },
+        "recall_at_threshold_test": float((p_cal[y_test == 1] >= model.threshold).mean()),
     }
     out.mkdir(parents=True, exist_ok=True)
     suffix = f"r{int(round(target_recall * 100))}"

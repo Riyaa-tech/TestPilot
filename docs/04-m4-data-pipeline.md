@@ -107,13 +107,13 @@ Not every failure means "this change broke this test". Two rules, both measured 
 
 | | TCP-CI | RTPTorrent |
 |---|---|---|
-| failures on known commits flagged by rule 1 | 429 of 9,757 (**4.4%**) | 2,298 of 19,639 (**11.7%**) |
+| failures on known commits flagged by rule 1 | 429 of 9,757 (**4.4%**) | 769 of 19,639 (**3.9%**) — *corrected in M5, see note* |
 | mass-failure builds (rule 2) | 31 | 2,009 |
 | share of all failures inside mass-failure builds | **1.3%** | **41.8%** |
 
 How to read this:
 - Rule 1 is a **lower bound**: it only sees commits that were tested more than once.
-- In RTPTorrent, a "flip" can also be **environment-dependent** (fails on JDK 7, passes on JDK 8 for the same commit). So there it means "flaky *or* environment-specific". Either way the change didn't cause it.
+- **Correction (M5):** the first version of rule 1 also counted a pass in another job of the *same* build (e.g. JDK 7 fails, JDK 8 passes) and reported 2,298 (11.7%) for RTPTorrent. Such a failure is often a real regression on one configuration, not flakiness, and it wiped out most of okhttp's later labels. Rule 1 now counts only a pass in a **different CI build** (builds rebuilt from consecutive Travis job ids; docs/05). TCP-CI has one job per build, so its number is unchanged.
 - Without rule 2, about 4 in 10 RTPTorrent failures would be noise. TCP-CI seems to have already removed most of these.
 - Flagged rows are **kept and marked**, not deleted, so every number can be reported with and without them.
 

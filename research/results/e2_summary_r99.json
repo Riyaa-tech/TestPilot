@@ -1,0 +1,33 @@
+{
+  "target_recall_on_val": 0.99,
+  "threshold": 0.00038024620942059983,
+  "rows": {
+    "train": 487776,
+    "val": 255019,
+    "test": 268032
+  },
+  "failing_rows": {
+    "train": 2186,
+    "val": 342,
+    "test": 131
+  },
+  "ranking_test": {
+    "roc_auc": 0.907747467155678,
+    "pr_auc": 0.010736379345320029,
+    "pr_auc_of_random": 0.0004887476122254059
+  },
+  "calibration_test": {
+    "brier_skill_raw": -0.15785201611575927,
+    "brier_skill_calibrated": -0.030096245958318946,
+    "brier_raw": 0.0005656208271799338,
+    "brier_calibrated": 0.0005032110171284942,
+    "ece_raw": 0.00021710178701978607,
+    "ece_calibrated": 0.0002273644408544264,
+    "base_rate": 0.0004887476122254059
+  },
+  "calibration_val": {
+    "brier_skill_calibrated": 0.079205264090778,
+    "recall_at_threshold": 1.0
+  },
+  "recall_at_threshold_test": 0.9465648854961832
+}

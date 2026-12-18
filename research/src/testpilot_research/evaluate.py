@@ -143,6 +143,44 @@ def selection_metrics(rows: pd.DataFrame, selected: pd.Series) -> dict:
     }
 
 
+def bootstrap(rows: pd.DataFrame, selected: pd.Series, n: int = 1000, seed: int = 0,
+              keys: tuple[str, ...] = ("failing_jobs_caught", "time_run_share")) -> dict:
+    """95% intervals by resampling **jobs** with replacement (rows of a job stay together).
+
+    Jobs, not rows, are resampled because tests of one job share the same change.
+    """
+    df = rows.assign(_sel=selected.to_numpy(), _fail=(rows["label_fails"] == 1).to_numpy(),
+                     _dur=rows["duration_s"].fillna(0).to_numpy())
+    per_job = df.groupby(["project", "build_id"]).agg(
+        fail=("_fail", "any"), dur=("_dur", "sum"),
+        caught=("_sel", lambda s: 0), dur_sel=("_dur", lambda s: 0.0))
+    hit = df[df["_fail"] & df["_sel"]].groupby(["project", "build_id"]).size()
+    per_job["caught"] = hit.reindex(per_job.index).fillna(0) > 0
+    per_job["dur_sel"] = df[df["_sel"]].groupby(["project", "build_id"])["_dur"].sum().reindex(
+        per_job.index).fillna(0)
+    rng = np.random.default_rng(seed)
+    fail = per_job["fail"].to_numpy()
+    caught = per_job["caught"].to_numpy()
+    dur, dur_sel = per_job["dur"].to_numpy(), per_job["dur_sel"].to_numpy()
+    stats = {k: [] for k in keys}
+    for _ in range(n):
+        i = rng.integers(0, len(per_job), len(per_job))
+        if "failing_jobs_caught" in stats and fail[i].any():
+            stats["failing_jobs_caught"].append(caught[i][fail[i]].mean())
+        if "time_run_share" in stats and dur[i].sum() > 0:
+            stats["time_run_share"].append(dur_sel[i].sum() / dur[i].sum())
+    return {f"{k}_ci": (round(float(np.percentile(v, 2.5)), 4),
+                        round(float(np.percentile(v, 97.5)), 4)) for k, v in stats.items() if v}
+
+
+def brier_skill(p: np.ndarray, y: np.ndarray) -> float:
+    """1 - Brier / Brier of always predicting the base rate. Above 0 = better than that
+    constant; below 0 = the probabilities are worse than knowing only the failure rate."""
+    base = y.mean()
+    reference = np.mean((base - y) ** 2)
+    return float(1 - brier(p, y) / reference) if reference > 0 else float("nan")
+
+
 def brier(p: np.ndarray, y: np.ndarray) -> float:
     return float(np.mean((p - y) ** 2))
 
