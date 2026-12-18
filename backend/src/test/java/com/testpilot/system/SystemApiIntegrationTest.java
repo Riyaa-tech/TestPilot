@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.testpilot.TestcontainersConfig;
+import com.testpilot.github.TestTokens;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfig.class)
+@Import({TestcontainersConfig.class, TestTokens.class})
 // Point at a port where nothing listens, so the ML service is guaranteed to be unreachable.
 @TestPropertySource(properties = {
     "testpilot.ml-service.url=http://127.0.0.1:1",
@@ -46,7 +47,12 @@ class SystemApiIntegrationTest {
 
     @Test
     void unknownEndpointsAreDeniedByDefault() throws Exception {
+        // Without credentials: 401 (log in first).
         mockMvc.perform(get("/api/v1/projects"))
+            .andExpect(status().isUnauthorized());
+        // Even a valid Actions token opens only the Action endpoints: 403 everywhere else.
+        String token = TestTokens.token(500, "a".repeat(40), 1, c -> { });
+        mockMvc.perform(get("/api/v1/projects").header("Authorization", "Bearer " + token))
             .andExpect(status().isForbidden());
     }
 }

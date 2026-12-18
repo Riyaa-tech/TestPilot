@@ -37,6 +37,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- Verifies GitHub Actions OIDC tokens (JWT signed by GitHub) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
         <!-- Database: JPA for entities, Flyway for versioned schema migrations -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
