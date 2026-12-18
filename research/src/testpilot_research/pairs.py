@@ -202,7 +202,9 @@ def build_pairs(runs: pd.DataFrame, changes: pd.DataFrame, impacted: pd.DataFram
     rows = rows.assign(change_id=rows["commit_sha"], test_key=rows["test_class"].map(top_level))
     mapping = align_test_names(set(impacted["test_key"]), set(rows["test_key"]))
     if mapping:
-        impacted = (impacted.assign(test_key=impacted["test_key"].replace(mapping))
+        # .map + fillna, not .replace: replace with a large dict is very slow on millions of rows
+        renamed = impacted["test_key"].map(mapping).fillna(impacted["test_key"])
+        impacted = (impacted.assign(test_key=renamed)
                     .sort_values("static_distance", kind="stable")
                     .drop_duplicates(["change_id", "test_key"]))
     rows = rows.merge(impacted, on=["change_id", "test_key"], how="left")
