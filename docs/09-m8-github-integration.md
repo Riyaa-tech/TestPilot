@@ -80,7 +80,7 @@ GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App*
 | Subscribe to events | **Push**, **Pull request** (installation events are always sent) |
 | Where can it be installed | Only on this account (for the capstone) |
 
-Contents and Pull requests (read-only) are needed only to receive the push and pull-request events. TestPilot has **no write access to code**. After creating the App, note its **Client ID** and click **Generate a private key**. Save the `.pem` file outside the repository.
+Contents and Pull requests (read-only) are needed to receive the push and pull-request events. From M9, Contents (read-only) is also used to download a commit for shadow-mode analysis (docs/10). TestPilot has **no write access to code**. After creating the App, note its **Client ID** and click **Generate a private key**. Save the `.pem` file outside the repository.
 
 ### 3.2 Configure the server
 

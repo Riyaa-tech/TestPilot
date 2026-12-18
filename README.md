@@ -4,7 +4,7 @@ An intelligent regression testing and test optimization platform (final-year B.T
 
 TestPilot watches GitHub pushes, works out which tests a change can affect, and tells GitHub Actions to run only those, falling back to the full test suite whenever it isn't confident enough.
 
-**Current stage:** Milestone 8 complete: GitHub integration (docs/09). Next: shadow-mode selection and the dashboard (M9). See the roadmap in the evaluation report.
+**Current stage:** Milestone 9 complete: shadow mode (docs/10). Next: the dashboard with GitHub login (M10). See the roadmap in the evaluation report.
 
 ## Quick start
 
@@ -38,3 +38,4 @@ docker compose up --build
 7. [Pre-registration (M7)](docs/07-preregistration.md): claims C1–C10, pass/fail rules and frozen settings, fixed before any held-out (TCP-CI) result
 8. [Confirmation results (M7)](docs/08-m7-confirmation-results.md): 5 of 10 claims confirmed on 733 held-out failing CI jobs; milestone report
 9. [GitHub integration (M8)](docs/09-m8-github-integration.md): signed webhooks, OIDC-authenticated Action, results upload, check runs, setup guide
+10. [Shadow mode (M9)](docs/10-m9-shadow-mode.md): safe code download, job queue, shadow selectors scored against real full runs
