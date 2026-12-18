@@ -88,3 +88,19 @@ A claim that is not confirmed is reported as such. We won't change the rules aft
 - Grids: E3 (`ALPHA_GRID`, novelty choices {off, 1.0, 0.5}, 70% time rule, 20 builds of history for Layer 0) and E4 (`e4_frozen.json`).
 - Model: `HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=1.0, random_state=0)` with isotonic calibration on validation.
 - Seeds: model 0; full-run sampling seeds 0–4; bootstrap seed 0.
+
+---
+
+## 5. Deviations (recorded before any confirmatory result)
+
+### Deviation 1: `.java` files used as data no longer make an analysis "incomplete"
+
+- **Found:** while checking TCP-CI PAIRS coverage, *after* the pre-registration commit and *before* any confirmatory analysis.
+- **What:** every commit of sonarqube, sling, steady and buck (and 118 of yamcs) was marked "analysis incomplete". The cause is `.java` files that are never compiled: deliberately broken test inputs (`buck/.../testdata/Broken.java`), test resources (`steady/src/test/resources/...java`) and code templates (`sling/src/main/resources/archetype-resources/...java`). Layer 0 sends incomplete analyses to the full suite, so P would have run everything on these 4 projects for a reason that has nothing to do with the code change.
+- **Fix:** the analyzer classifies such files as resources:
+  - files inside a source set's `resources` folder;
+  - outside standard `src/<set>/java` roots, files inside a folder named `testdata`, `test-data` or `archetype-resources`.
+
+  Inside `src/<set>/java`, every `.java` file stays code, whatever its package is called. 6 new unit tests; analyzer 60/60.
+- **Consistency:** applied to **both** datasets. The new jar is `analyzer-v2.jar`. RTPTorrent PAIRS, the E3 and E4 dev runs and `e4_frozen.json` are rebuilt with it **before** the confirmatory run, using the same frozen selection rule. Any change in dev numbers is reported in docs/07 (results).
+- **Everything else stays as pre-registered:** claims, pass/fail rules, grids and seeds.

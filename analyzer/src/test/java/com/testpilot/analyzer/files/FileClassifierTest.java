@@ -29,6 +29,14 @@ class FileClassifierTest {
         "docs/architecture.png,                               DOCUMENTATION",
         "LICENSE,                                             DOCUMENTATION",
         "scripts/deploy.sh,                                   OTHER",
+        // .java files used as data are not compiled (TCP-CI: steady, sling, buck)
+        "lang-java/src/test/resources/Foo$Bar.java,           TEST_RESOURCE",
+        "src/main/resources/archetype-resources/src/main/java/A.java, MAIN_RESOURCE",
+        "test/com/facebook/buck/cli/testdata/x/Broken.java,   TEST_RESOURCE",
+        // ...but inside src/<set>/java a package may have any name: still compiled code
+        "core/src/test/java/com/bank/fixtures/LoanFixture.java, JAVA_TEST",
+        "core/src/test/java/com/bank/testdata/Builder.java,  JAVA_TEST",
+        "src/main/java/com/bank/testdatagen/Gen.java,          JAVA_MAIN",
         "Dockerfile,                                          OTHER",
     })
     void classifiesByConvention(String path, FileCategory expected) {
