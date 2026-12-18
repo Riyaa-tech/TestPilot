@@ -4,7 +4,7 @@ An intelligent regression testing and test optimization platform (final-year B.T
 
 TestPilot watches GitHub pushes, works out which tests a change can affect, and tells GitHub Actions to run only those, falling back to the full test suite whenever it isn't confident enough.
 
-**Current stage:** Milestone 7 complete: pre-registered confirmation on held-out TCP-CI data (docs/08). Next: GitHub integration (M8). See the roadmap in the evaluation report.
+**Current stage:** Milestone 8 complete: GitHub integration (docs/09). Next: shadow-mode selection and the dashboard (M9). See the roadmap in the evaluation report.
 
 ## Quick start
 
@@ -21,6 +21,7 @@ docker compose up --build
 |---|---|
 | `analyzer/` | Java library + CLI: change analysis, dependency graph, test discovery, static test impact |
 | `backend/` | Spring Boot 4 (Java 21): REST API, GitHub integration, analysis, selection |
+| `action/` | Reusable GitHub Action for user repositories: ask TestPilot which tests to run, upload results |
 | `ml-service/` | Python FastAPI: serves the trained test-failure model |
 | `frontend/` | React + TypeScript dashboard |
 | `research/` | Python data pipeline: dataset loaders, leak-free splits, experiments, result summaries |
@@ -36,3 +37,4 @@ docker compose up --build
 6. [Selection policy (M6)](docs/06-m6-selection-policy.md): Layers 0–3, the 80/50 baseline, experiment E3 on 330 failing CI jobs
 7. [Pre-registration (M7)](docs/07-preregistration.md): claims C1–C10, pass/fail rules and frozen settings, fixed before any held-out (TCP-CI) result
 8. [Confirmation results (M7)](docs/08-m7-confirmation-results.md): 5 of 10 claims confirmed on 733 held-out failing CI jobs; milestone report
+9. [GitHub integration (M8)](docs/09-m8-github-integration.md): signed webhooks, OIDC-authenticated Action, results upload, check runs, setup guide

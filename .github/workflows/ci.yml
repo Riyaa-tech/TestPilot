@@ -1,4 +1,4 @@
-# CI for TestPilot itself (not the reusable "select tests" action for user repos, which comes in M7).
+# CI for TestPilot itself, including the reusable TestPilot Action in action/.
 name: CI
 
 on:
@@ -46,6 +46,22 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q
+
+  action:
+    name: TestPilot Action (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: action
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The Action itself needs only the standard library; these are test tools.
+      - run: pip install pytest ruff
+      - run: ruff check .
+      - run: pytest -q tests
 
   research:
     name: Research pipeline (Python)

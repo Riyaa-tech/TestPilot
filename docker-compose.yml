@@ -34,6 +34,13 @@ services:
       DB_USER: ${DB_USER:-testpilot}
       DB_PASSWORD: ${DB_PASSWORD:-testpilot}
       ML_SERVICE_URL: http://ml-service:8000
+      # GitHub App settings: put them in a .env file next to this one (never commit it).
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
+      GITHUB_APP_PRIVATE_KEY_PATH: ${GITHUB_APP_PRIVATE_KEY_FILE:+/run/secrets/github-app.pem}
+    volumes:
+      # The App's private key, read-only. Missing file = GitHub API calls disabled.
+      - ${GITHUB_APP_PRIVATE_KEY_FILE:-/dev/null}:/run/secrets/github-app.pem:ro
     ports:
       - "8080:8080"
 

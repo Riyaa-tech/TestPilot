@@ -1,0 +1,42 @@
+name: TestPilot select
+description: Ask TestPilot which tests to run for this commit. Any problem means the full suite.
+inputs:
+  server-url:
+    description: TestPilot server, e.g. https://testpilot.example.com
+    required: true
+  timeout-seconds:
+    description: Give up and run all tests after this many seconds.
+    required: false
+    default: "30"
+outputs:
+  decision:
+    description: FULL, EXPANDED or SELECTIVE
+    value: ${{ steps.ask.outputs.decision }}
+  selection-id:
+    description: Pass to the report action
+    value: ${{ steps.ask.outputs.selection-id }}
+  tests:
+    description: Comma-separated test classes (empty for FULL)
+    value: ${{ steps.ask.outputs.tests }}
+  maven-args:
+    description: Extra Maven arguments (empty for FULL)
+    value: ${{ steps.ask.outputs.maven-args }}
+  reason:
+    description: Why TestPilot decided this
+    value: ${{ steps.ask.outputs.reason }}
+runs:
+  using: composite
+  steps:
+    - id: ask
+      shell: bash
+      # Inputs go in through env, never pasted into the script (avoids script injection).
+      env:
+        TP_SERVER_URL: ${{ inputs.server-url }}
+        TP_TIMEOUT: ${{ inputs.timeout-seconds }}
+      run: |
+        if command -v python3 >/dev/null 2>&1; then
+          python3 "$GITHUB_ACTION_PATH/../scripts/testpilot_action.py" select
+        else
+          echo "::warning title=TestPilot::python3 not found on this runner. Running all tests."
+          printf 'decision=FULL\nselection-id=\ntests=\nmaven-args=\nreason=no-python\n' >> "$GITHUB_OUTPUT"
+        fi

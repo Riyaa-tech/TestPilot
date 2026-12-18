@@ -1,0 +1,32 @@
+name: TestPilot report
+description: Upload this run's test results to TestPilot. Never fails the build.
+inputs:
+  server-url:
+    description: TestPilot server, e.g. https://testpilot.example.com
+    required: true
+  selection-id:
+    description: The selection-id output of the select action
+    required: true
+  decision:
+    description: The decision output of the select action
+    required: false
+    default: FULL
+  reports:
+    description: Glob of JUnit XML reports
+    required: false
+    default: "**/target/surefire-reports/TEST-*.xml"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TP_SERVER_URL: ${{ inputs.server-url }}
+        TP_SELECTION_ID: ${{ inputs.selection-id }}
+        TP_DECISION: ${{ inputs.decision }}
+        TP_REPORTS: ${{ inputs.reports }}
+      run: |
+        if command -v python3 >/dev/null 2>&1; then
+          python3 "$GITHUB_ACTION_PATH/../scripts/testpilot_action.py" report || true
+        else
+          echo "::warning title=TestPilot::python3 not found on this runner: results not uploaded."
+        fi
