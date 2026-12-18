@@ -55,11 +55,13 @@ def folds(pairs: pd.DataFrame) -> dict[str, pd.Series]:
     return {"A": inner.reindex(pairs.index), "B": outer}
 
 
-def balanced_scores(x_train, y_train, x_test, seed: int = 0) -> np.ndarray:
+def balanced_scores(x_train, y_train, x_test, seed: int = 0, neg_rate: float = 1.0) -> np.ndarray:
     clf = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
                                          l2_regularization=1.0, early_stopping=False,
                                          class_weight="balanced", random_state=seed)
-    clf.fit(x_train, y_train)
+    idx, _ = ev.negative_sample(np.asarray(y_train), neg_rate, seed)
+    # class_weight="balanced" re-balances the classes itself, so no extra sample weights.
+    clf.fit(x_train.iloc[idx], np.asarray(y_train)[idx])
     return clf.predict_proba(x_test)[:, 1]
 
 
@@ -102,14 +104,15 @@ def tune_p(val, facts_val, p_val, base: pol.PolicyConfig, targets=TARGETS):
     return tuned
 
 
-def run_fold(name, pairs, changes, x, y, split, facts, seed=0):
+def run_fold(name, pairs, changes, x, y, split, facts, seed=0, neg_rate=1.0):
     part = {s: (split == s).to_numpy() for s in ("train", "val", "test")}
     model = ev.train(x[part["train"]], y[part["train"]], x[part["val"]], y[part["val"]],
-                     0.95, seed)
+                     0.95, seed, neg_rate)
     val = pairs[part["val"]].reset_index(drop=True)
     test = pairs[part["test"]].reset_index(drop=True)
     p_val, p_test = model.proba(x[part["val"]]), model.proba(x[part["test"]])
-    score_bal = balanced_scores(x[part["train"]], y[part["train"]], x[part["test"]], seed)
+    score_bal = balanced_scores(x[part["train"]], y[part["train"]], x[part["test"]], seed,
+                                neg_rate)
     f_val = facts.merge(val[pol.JOB].drop_duplicates(), on=pol.JOB)
     f_test = facts.merge(test[pol.JOB].drop_duplicates(), on=pol.JOB)
 
@@ -275,7 +278,8 @@ def paired(results: list[dict], a: tuple, b: tuple, n=1000, seed=0) -> dict:
             "failing_jobs_caught_only_by_a": only_a, "failing_jobs_caught_only_by_b": only_b}
 
 
-def run(data: Path, out: Path, seed: int = 0, projects: list[str] | None = None) -> dict:
+def run(data: Path, out: Path, seed: int = 0, projects: list[str] | None = None,
+        neg_rate: float = 1.0, tag: str = "") -> dict:
     pairs, changes = load(data)
     if projects:
         pairs = pairs[pairs["project"].isin(projects)].reset_index(drop=True)
@@ -285,7 +289,7 @@ def run(data: Path, out: Path, seed: int = 0, projects: list[str] | None = None)
     results = []
     for name, split in folds(pairs).items():
         print(f"fold {name} ...", flush=True)
-        results.append(run_fold(name, pairs, changes, x, y, split, facts, seed))
+        results.append(run_fold(name, pairs, changes, x, y, split, facts, seed, neg_rate))
 
     table = evaluate_methods(results, seed)
     decisions = decisions_table(results)
@@ -312,12 +316,12 @@ def run(data: Path, out: Path, seed: int = 0, projects: list[str] | None = None)
         + [paired(results, ("P", t), ("P_no_layer3", t), seed=seed) for t in TARGETS])
 
     out.mkdir(parents=True, exist_ok=True)
-    table.to_csv(out / "e3_policies.csv", index=False)
-    decisions.to_csv(out / "e3_decisions.csv", index=False)
-    novelty.to_csv(out / "e3_novelty.csv", index=False)
-    curve.to_csv(out / "e3_curves.csv", index=False)
-    pd.DataFrame(matched).to_csv(out / "e3_matched_time.csv", index=False)
-    pairs_tbl.to_csv(out / "e3_paired.csv", index=False)
+    table.to_csv(out / f"e3_policies{tag}.csv", index=False)
+    decisions.to_csv(out / f"e3_decisions{tag}.csv", index=False)
+    novelty.to_csv(out / f"e3_novelty{tag}.csv", index=False)
+    curve.to_csv(out / f"e3_curves{tag}.csv", index=False)
+    pd.DataFrame(matched).to_csv(out / f"e3_matched_time{tag}.csv", index=False)
+    pairs_tbl.to_csv(out / f"e3_paired{tag}.csv", index=False)
     summary = {
         "folds": {r["fold"]: {"test_jobs": int(r["test"][pol.JOB].drop_duplicates().shape[0]),
                               "test_failing_jobs": int(r["test"].loc[r["test"]["label_fails"] == 1,
@@ -325,9 +329,9 @@ def run(data: Path, out: Path, seed: int = 0, projects: list[str] | None = None)
                                                        .drop_duplicates().shape[0]),
                               "val_failing_jobs": r["val_failing_jobs"],
                               "tuned": r["tuned"]} for r in results},
-        "seed": seed,
+        "seed": seed, "neg_rate": neg_rate,
     }
-    (out / "e3_summary.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
+    (out / f"e3_summary{tag}.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
     return {"table": table, "summary": summary, "paired": pairs_tbl, "matched": matched}
 
 
@@ -336,8 +340,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--projects", nargs="*", help="subset (smoke runs only)")
+    parser.add_argument("--neg-rate", type=float, default=1.0,
+                        help="share of label-0 training rows kept (memory rule, docs/07)")
+    parser.add_argument("--tag", default="", help="suffix for output files, e.g. _tcpci")
     args = parser.parse_args(argv)
-    result = run(args.data, args.out, projects=args.projects)
+    result = run(args.data, args.out, projects=args.projects, neg_rate=args.neg_rate,
+                 tag=args.tag)
     t = result["table"]
     cols = ["method", "target", "failing_jobs", "failing_jobs_caught", "failing_jobs_caught_ci",
             "time_run_share", "time_run_share_ci", "jobs_full"]

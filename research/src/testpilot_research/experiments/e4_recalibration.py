@@ -52,7 +52,8 @@ SEEDS = (0, 1, 2, 3, 4)
 COLS = ["project", "build_id", "build_seq", "label_fails", "duration_s"]
 
 
-def predictions(data: Path, seed: int = 0) -> dict[str, dict[str, pd.DataFrame]]:
+def predictions(data: Path, seed: int = 0,
+                neg_rate: float = 1.0) -> dict[str, dict[str, pd.DataFrame]]:
     """Per window: validation and test rows with scores ``p`` and ``cost``."""
     pairs, changes = load(data)
     x = ev.features(pairs, changes)
@@ -61,7 +62,7 @@ def predictions(data: Path, seed: int = 0) -> dict[str, dict[str, pd.DataFrame]]
     for name, split in folds(pairs).items():
         part = {s: (split == s).to_numpy() for s in ("train", "val", "test")}
         model = ev.train(x[part["train"]], y[part["train"]], x[part["val"]], y[part["val"]],
-                         0.95, seed)
+                         0.95, seed, neg_rate)
         out[name] = {}
         for s in ("val", "test"):
             rows = pairs.loc[part[s], COLS + ["hist_mean_duration_s"]].reset_index(drop=True)
@@ -175,8 +176,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=("dev", "confirm"), required=True)
     parser.add_argument("--frozen", type=Path)
     parser.add_argument("--tag", default="heldout")
+    parser.add_argument("--neg-rate", type=float, default=1.0,
+                        help="share of label-0 training rows kept (memory rule, docs/07)")
     args = parser.parse_args(argv)
-    pred = predictions(args.data)
+    pred = predictions(args.data, neg_rate=args.neg_rate)
     if args.mode == "dev":
         result = dev(pred, args.out)
         print(json.dumps(result["frozen"], indent=2))

@@ -102,6 +102,8 @@ def _rtptorrent(args: argparse.Namespace) -> int:
 
 
 def _pairs(args: argparse.Namespace) -> int:
+    import json
+    import shutil
     import time
 
     import pandas as pd
@@ -112,21 +114,32 @@ def _pairs(args: argparse.Namespace) -> int:
 
     source = args.source
     out_dir = processed_dir(source)
-    runs_all = pd.read_parquet(out_dir / "test_runs.parquet")
+    runs_file = out_dir / "test_runs.parquet"
+    all_projects = set(pd.read_parquet(runs_file, columns=["project"])["project"])
     if source == "rtptorrent":
         # Projects also in TCP-CI are taken from TCP-CI (no double counting).
         tcp_projects = set(pd.read_parquet(processed_dir("tcpci") / "test_runs.parquet",
                                            columns=["project"])["project"])
-        projects = sorted(set(runs_all["project"]) - tcp_projects)
+        projects = sorted(all_projects - tcp_projects)
     else:
-        projects = sorted(set(runs_all["project"]))
+        projects = sorted(all_projects)
     if args.projects:
         projects = [p for p in projects if p in args.projects]
 
-    all_changes, all_pairs, report = [], [], []
+    # One file per project, written as soon as it is done (memory stays at one project; a
+    # crash loses one project). Readers open the folder "pairs.parquet" as one table.
+    parts = Path(args.work) / f"_parts_{source}"
+    parts.mkdir(parents=True, exist_ok=True)
+    report = []
     for project in projects:
         started = time.monotonic()
-        runs = runs_all[runs_all["project"] == project]
+        stem = project.replace("/", "@", 1)
+        done = parts / f"{stem}.report.json"
+        if args.resume and done.exists():
+            report.append(json.loads(done.read_text()))
+            print(f"resume {project}", flush=True)
+            continue
+        runs = pd.read_parquet(runs_file, filters=[("project", "==", project)])
         if source == "rtptorrent":
             # RTPTorrent rows are Travis jobs; group matrix jobs of one build (docs/05 2.3).
             runs = runs.assign(ci_build=ci_builds(runs))
@@ -147,8 +160,8 @@ def _pairs(args: argparse.Namespace) -> int:
         changes, impacted, failed = pairs.read_batch(batch, source, project,
                                                      LabelSource.REAL_CI)
         table = pairs.build_pairs(runs, changes, impacted, LabelSource.REAL_CI)
-        all_changes.append(changes)
-        all_pairs.append(table)
+        changes.to_parquet(parts / f"{stem}.changes.parquet", index=False)
+        table.to_parquet(parts / f"{stem}.pairs.parquet", index=False)
         labelled = table.dropna(subset=["label_fails"])
         fails = labelled[labelled["label_fails"] == 1]
         report.append({
@@ -169,16 +182,29 @@ def _pairs(args: argparse.Namespace) -> int:
             "failing_rows_statically_reached": int(fails["static_distance"].notna().sum()),
             "minutes": round((time.monotonic() - started) / 60, 1),
         })
+        done.write_text(json.dumps(report[-1]))
         print(report[-1], flush=True)
+        del runs, table, changes, impacted
 
-    changes = pd.concat(all_changes, ignore_index=True)
-    table = pd.concat(all_pairs, ignore_index=True)
+    stems = [p.replace("/", "@", 1) for p in projects
+             if (parts / f"{p.replace('/', '@', 1)}.pairs.parquet").exists()]
+    changes = pd.concat([pd.read_parquet(parts / f"{s}.changes.parquet") for s in stems],
+                        ignore_index=True)
     changes.to_parquet(out_dir / "changes.parquet", index=False)
-    table.to_parquet(out_dir / "pairs.parquet", index=False)
+    target = out_dir / "pairs.parquet"
+    if target.is_dir():
+        shutil.rmtree(target)
+    elif target.exists():
+        target.unlink()
+    target.mkdir()
+    rows = 0
+    for s in stems:
+        shutil.copy(parts / f"{s}.pairs.parquet", target / f"{s}.parquet")
+        rows += pd.read_parquet(parts / f"{s}.pairs.parquet", columns=["project"]).shape[0]
     RESULTS_DIR.mkdir(exist_ok=True)
     name = "pairs_coverage.csv" if source == "rtptorrent" else f"pairs_coverage_{source}.csv"
     pd.DataFrame(report).to_csv(RESULTS_DIR / name, index=False)
-    print(f"changes: {len(changes)}, pair rows: {len(table)}")
+    print(f"changes: {len(changes)}, pair rows: {rows}")
     return 0
 
 
@@ -219,6 +245,7 @@ def build_parser() -> argparse.ArgumentParser:
     prs.add_argument("--jar", required=True, help="testpilot-analyzer CLI jar (batch mode)")
     prs.add_argument("--work", required=True, help="scratch folder for batch files")
     prs.add_argument("--projects", nargs="*", help="only these projects (owner/repo)")
+    prs.add_argument("--resume", action="store_true", help="skip projects already written")
     prs.set_defaults(func=_pairs)
     disc = sub.add_parser("discover", help="screen GitHub Java projects (public metadata only)")
     disc.add_argument("--max-repos", type=int, default=300)

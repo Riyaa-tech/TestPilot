@@ -1,0 +1,56 @@
+{
+  "cost@0.9": {
+    "score": "cost",
+    "target": 0.9,
+    "gamma": 0.05,
+    "window": 50,
+    "full_run_share": 0.2,
+    "dev_catch": 0.8642,
+    "dev_time": 0.4888
+  },
+  "cost@0.95": {
+    "score": "cost",
+    "target": 0.95,
+    "gamma": 0.05,
+    "window": 200,
+    "full_run_share": 0.2,
+    "dev_catch": 0.8964,
+    "dev_time": 0.5624
+  },
+  "cost@0.99": {
+    "score": "cost",
+    "target": 0.99,
+    "gamma": 0.02,
+    "window": 200,
+    "full_run_share": 0.2,
+    "dev_catch": 0.9279,
+    "dev_time": 0.6955
+  },
+  "p@0.9": {
+    "score": "p",
+    "target": 0.9,
+    "gamma": 0.05,
+    "window": 50,
+    "full_run_share": 0.2,
+    "dev_catch": 0.8691,
+    "dev_time": 0.5062
+  },
+  "p@0.95": {
+    "score": "p",
+    "target": 0.95,
+    "gamma": 0.05,
+    "window": 50,
+    "full_run_share": 0.2,
+    "dev_catch": 0.9133,
+    "dev_time": 0.5739
+  },
+  "p@0.99": {
+    "score": "p",
+    "target": 0.99,
+    "gamma": 0.02,
+    "window": 200,
+    "full_run_share": 0.2,
+    "dev_catch": 0.9545,
+    "dev_time": 0.7012
+  }
+}

@@ -27,3 +27,12 @@ def test_at_time_takes_best_point_within_budget():
                           "failing_jobs_caught": [0.5, 0.8, 0.9]})
     assert at_time(curve, "m", 0.35) == 0.8
     assert pd.isna(at_time(curve, "m", 0.05))
+
+
+def test_needed_share_example():
+    from testpilot_research.experiments.e6_ceiling import needed_share
+    rows = pd.DataFrame({"project": "p", "build_id": ["1"] * 4 + ["2"] * 2,
+                         "label_fails": [0, 1, 0, 1, 0, 0], "s": [0.9, 0.5, 0.4, 0.1, 0.3, 0.2]})
+    out = needed_share(rows, "s")
+    # job 1: best failing score 0.5 -> tests with s >= 0.5: 0.9, 0.5 -> 2 of 4; job 2 not failing
+    assert out["needed_share"].tolist() == [0.5]

@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from testpilot_research import evaluate as ev
 from testpilot_research.evaluate import (
     CATEGORY_NAMES,
     ece,
@@ -65,3 +66,13 @@ def test_bootstrap_interval_contains_the_point_estimate():
     selected = pd.Series([i % 4 == 0 for i in range(40)])   # catches every other failing job
     lo, hi = bootstrap(rows, selected, n=300)["failing_jobs_caught_ci"]
     assert lo <= 0.5 <= hi
+
+
+def test_negative_sample_keeps_positives_and_reweights():
+    y = np.array([1] * 10 + [0] * 10000)
+    idx, w = ev.negative_sample(y, 0.1, seed=0)
+    assert (y[idx] == 1).sum() == 10
+    assert 800 < (y[idx] == 0).sum() < 1200
+    assert set(w[y[idx] == 0]) == {10.0} and set(w[y[idx] == 1]) == {1.0}
+    idx, w = ev.negative_sample(y, 1.0)
+    assert len(idx) == len(y) and (w == 1).all()
