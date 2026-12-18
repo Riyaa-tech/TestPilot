@@ -42,3 +42,15 @@ def test_time_split_never_separates_jobs_of_one_commit(tmp_path):
     split = time_split(runs, fractions=(1 / 3, 1 / 3, 1 / 3), time_col="build_seq")
     check_time_split(runs, split, time_col="build_seq")
     assert split[runs["build_id"] == "11"].iloc[0] == split[runs["build_id"] == "12"].iloc[0]
+
+
+def test_ci_builds_groups_consecutive_jobs_of_a_commit():
+    runs = pd.DataFrame({
+        "project": "p",
+        "build_id": ["100", "101", "103", "5000", "7"],
+        "commit_sha": ["a", "a", "a", "a", None],
+    })
+    builds = rtptorrent.ci_builds(runs)
+    assert builds[0] == builds[1] == builds[2]   # gaps 1 and 2: one build (matrix)
+    assert builds[3] != builds[0]                # gap 4897: a later rebuild
+    assert builds[4] not in set(builds[:4])      # unknown commit: own build

@@ -18,13 +18,26 @@ KEY = ["project", "commit_sha", "test_class"]
 
 
 def same_commit_flips(runs: pd.DataFrame) -> pd.Series:
-    """Boolean per row: a failed row whose test also passed on the same commit."""
-    known = runs.dropna(subset=["commit_sha"])
-    outcomes = known.groupby(KEY)["outcome"].agg(lambda s: {"passed", "failed"} <= set(s))
-    mixed = outcomes[outcomes].index
-    in_mixed = pd.MultiIndex.from_frame(runs[KEY]).isin(mixed)
-    return pd.Series(in_mixed & (runs["outcome"] == "failed").to_numpy(), index=runs.index,
-                     name="flaky_flip")
+    """Boolean per row: a failed row whose test **passed in a different CI build** of the same
+    commit.
+
+    A pass in another job of the *same* build does not count: in a build matrix (e.g. JDK 7 and
+    JDK 8 jobs of one build), a JDK-7-only failure is often a real regression of the change, not
+    flakiness. If ``runs`` has a ``ci_build`` column (see ``rtptorrent.ci_builds``) it defines the
+    builds; otherwise every ``build_id`` is its own build (TCP-CI: one job per build).
+    """
+    builds = runs["ci_build"] if "ci_build" in runs.columns else runs["build_id"]
+    df = runs.assign(_build=builds.to_numpy()).dropna(subset=["commit_sha"])
+    failed = df[df["outcome"] == "failed"]
+    passed = df[df["outcome"] == "passed"][KEY + ["_build"]].drop_duplicates()
+    # For each failed row: is there a passed run of the same test+commit in another build?
+    pass_builds = passed.groupby(KEY)["_build"].agg(set)
+    keys = pd.MultiIndex.from_frame(failed[KEY])
+    other = [bool(builds_ - {own}) if isinstance(builds_, set) else False
+             for builds_, own in zip(pass_builds.reindex(keys), failed["_build"], strict=True)]
+    flags = pd.Series(False, index=runs.index, name="flaky_flip")
+    flags.loc[failed.index[pd.Series(other, dtype=bool).to_numpy()]] = True
+    return flags
 
 
 MASS_FAILURE_SHARE = 0.5

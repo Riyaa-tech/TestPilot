@@ -1,0 +1,162 @@
+"""Baselines B1-B4 on PAIRS, evaluated on the leak-free time split.
+
+Unit of evaluation: a CI job in the **test** split and the labelled tests it ran.
+A method returns, for every (job, test) row, whether it would have run that test.
+
+* B1 full suite: run everything.
+* B2 static: run tests statically reachable from the change (``static_distance`` not null).
+* B3 history: run tests that failed in their last 10 earlier builds (``hist_recent_failures > 0``).
+* B4 ML: run tests whose calibrated failure probability is at least a threshold chosen on the
+  **validation** split to reach a target recall of failing tests. No fallback (that is P, in M6).
+
+Metrics (per method, over test-split jobs):
+
+* ``failing_jobs_caught``: jobs with a failure where at least one failing test was run
+  (the developer would get a red build).
+* ``failing_tests_caught``: failing (job, test) rows that were run.
+* ``tests_run_share`` / ``time_run_share``: how much of the suite was run (time uses the real
+  duration from TEST_RUNS).
+
+Calibration (B4 only): Brier score and expected calibration error (ECE, 10 equal-width bins).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.isotonic import IsotonicRegression
+
+from testpilot_research.splits import check_time_split, time_split
+
+# Must match analyzer/.../analysis/ChangeCategory.java (checked by tests/test_evaluate.py).
+CATEGORY_NAMES = ("METHOD_BODY", "METHOD_SIGNATURE", "METHOD_ADDED", "METHOD_REMOVED",
+                  "FIELD_ADDED", "FIELD_CHANGED", "CLASS_ADDED", "CLASS_REMOVED",
+                  "CLASS_HEADER", "TEST_CODE", "COSMETIC_ONLY", "BUILD_FILE", "CI_CONFIG",
+                  "MAIN_RESOURCE", "TEST_RESOURCE", "DOCUMENTATION", "OTHER_FILE",
+                  "API_ENDPOINT")
+
+
+# ---------------------------------------------------------------- data
+
+
+def labelled(pairs: pd.DataFrame) -> pd.DataFrame:
+    return pairs.dropna(subset=["label_fails"]).reset_index(drop=True)
+
+
+def assign_split(pairs: pd.DataFrame, fractions=(0.6, 0.2, 0.2)) -> pd.Series:
+    split = time_split(pairs, fractions, time_col="build_seq")
+    check_time_split(pairs, split, time_col="build_seq")
+    return split
+
+
+def features(pairs: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
+    """Numeric feature table aligned with ``pairs`` (NaN allowed; the model handles it)."""
+    c = changes.set_index(["project", "change_id"])
+    joined = c.reindex(pd.MultiIndex.from_frame(pairs[["project", "change_id"]]))
+    joined.index = pairs.index
+    runs = pairs["hist_runs"].astype(float)
+    x = pd.DataFrame({
+        "static_reachable": pairs["static_distance"].notna().astype(float),
+        "static_distance": pairs["static_distance"].astype(float),
+        "via_subtype": pairs["path_has_subtype_edge"].astype(float),
+        "hist_runs": runs,
+        "hist_failures": pairs["hist_failures"].astype(float),
+        "hist_failure_rate": pairs["hist_failures"].astype(float) / runs.where(runs > 0),
+        "hist_recent_failures": pairs["hist_recent_failures"].astype(float),
+        "hist_last_failure_age": pairs["hist_last_failure_age"].astype(float),
+        "hist_mean_duration_s": pairs["hist_mean_duration_s"].astype(float),
+    }, index=pairs.index)
+    for column in ("files_changed", "java_main_files", "java_test_files", "lines_added",
+                   "lines_deleted", "changed_types", "new_types", "new_methods",
+                   "unreached_changed_types", "impacted_tests", "test_classes"):
+        x[f"chg_{column}"] = joined[column].astype(float)
+    x["chg_impacted_share"] = x["chg_impacted_tests"] / x["chg_test_classes"].where(
+        x["chg_test_classes"] > 0)
+    categories = joined["categories"].fillna("")
+    for name in CATEGORY_NAMES:
+        x[f"cat_{name}"] = categories.str.split(";").map(lambda cats, n=name: n in cats).astype(
+            float)
+    return x
+
+
+# ---------------------------------------------------------------- model
+
+
+@dataclass
+class Model:
+    classifier: HistGradientBoostingClassifier
+    calibrator: IsotonicRegression
+    threshold: float
+
+    def proba(self, x: pd.DataFrame) -> np.ndarray:
+        return self.calibrator.predict(self.classifier.predict_proba(x)[:, 1])
+
+
+def threshold_for_recall(p: np.ndarray, y: np.ndarray, target: float) -> float:
+    """Largest threshold whose recall of positives on (p, y) is at least ``target``.
+
+    Example: failing rows scored 0.9, 0.5, 0.1 and target 2/3 -> threshold 0.5.
+    """
+    positives = np.sort(p[y == 1])[::-1]
+    if len(positives) == 0:
+        return 0.0
+    k = int(np.ceil(target * len(positives)))
+    return float(positives[max(k, 1) - 1])
+
+
+def train(x_train, y_train, x_val, y_val, target_recall: float, seed: int = 0) -> Model:
+    classifier = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05,
+                                                max_leaf_nodes=31, l2_regularization=1.0,
+                                                early_stopping=False, random_state=seed)
+    classifier.fit(x_train, y_train)
+    calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
+    calibrator.fit(classifier.predict_proba(x_val)[:, 1], y_val)
+    p_val = calibrator.predict(classifier.predict_proba(x_val)[:, 1])
+    return Model(classifier, calibrator, threshold_for_recall(p_val, y_val, target_recall))
+
+
+# ---------------------------------------------------------------- metrics
+
+
+def selection_metrics(rows: pd.DataFrame, selected: pd.Series) -> dict:
+    """``rows`` needs build_id, project, label_fails, duration_s; ``selected`` is boolean."""
+    df = rows.assign(_sel=selected.to_numpy(), _fail=rows["label_fails"].to_numpy() == 1)
+    jobs = df.groupby(["project", "build_id"]).agg(
+        fails=("_fail", "sum"), caught=("_sel", lambda s: 0), n=("_sel", "size"))
+    caught = df[df["_fail"] & df["_sel"]].groupby(["project", "build_id"]).size()
+    jobs["caught"] = caught.reindex(jobs.index).fillna(0)
+    failing = jobs[jobs["fails"] > 0]
+    duration = df["duration_s"].fillna(0)
+    return {
+        "jobs": len(jobs),
+        "failing_jobs": len(failing),
+        "failing_jobs_caught": round(float((failing["caught"] > 0).mean()), 4)
+        if len(failing) else float("nan"),
+        "failing_tests_caught": round(float(df.loc[df["_fail"], "_sel"].mean()), 4)
+        if df["_fail"].any() else float("nan"),
+        "tests_run_share": round(float(df["_sel"].mean()), 4),
+        "time_run_share": round(float(duration[df["_sel"]].sum() / duration.sum()), 4)
+        if duration.sum() > 0 else float("nan"),
+    }
+
+
+def brier(p: np.ndarray, y: np.ndarray) -> float:
+    return float(np.mean((p - y) ** 2))
+
+
+def ece(p: np.ndarray, y: np.ndarray, bins: int = 10) -> float:
+    """Expected calibration error: weighted gap between predicted and observed failure rate.
+
+    Example: 100 rows all predicted 0.2 of which 10 fail -> ECE 0.1.
+    """
+    edges = np.linspace(0, 1, bins + 1)
+    index = np.clip(np.digitize(p, edges[1:-1]), 0, bins - 1)
+    total = 0.0
+    for b in range(bins):
+        mask = index == b
+        if mask.any():
+            total += mask.mean() * abs(p[mask].mean() - y[mask].mean())
+    return float(total)

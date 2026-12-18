@@ -69,13 +69,21 @@ def commit_pairs(repo: Path, shas: list[str]) -> pd.DataFrame:
 
 def run_batch(jar: Path, repo: Path, pairs: pd.DataFrame, work: Path,
               extra_args: tuple[str, ...] = ()) -> Path:
+    """Runs the analyzer unless ``work`` already holds the result for exactly these pairs and
+    arguments (so label or feature changes don't force a re-analysis)."""
     work.mkdir(parents=True, exist_ok=True)
-    pairs_file, out = work / "pairs.txt", work / "batch.jsonl"
-    pairs_file.write_text("".join(f"{r.change_id} {r.base} {r.head}\n"
-                                  for r in pairs.itertuples()))
+    pairs_file, out, done = work / "pairs.txt", work / "batch.jsonl", work / "done.txt"
+    text = "".join(f"{r.change_id} {r.base} {r.head}\n" for r in pairs.itertuples())
+    stamp = f"{jar.stat().st_size}:{jar.stat().st_mtime_ns}:{' '.join(extra_args)}"
+    if (out.exists() and pairs_file.exists() and pairs_file.read_text() == text
+            and done.exists() and done.read_text() == stamp):
+        return out
+    pairs_file.write_text(text)
+    done.unlink(missing_ok=True)
     subprocess.run(["java", "-Xmx6g", "-jar", str(jar), "--repo", str(repo),
                     "--pairs", str(pairs_file), "--out", str(out), *extra_args],
                    capture_output=True, text=True, check=True)
+    done.write_text(stamp)
     return out
 
 

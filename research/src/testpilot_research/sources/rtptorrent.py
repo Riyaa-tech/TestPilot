@@ -98,6 +98,28 @@ def load_project(folder: Path, commits: pd.DataFrame) -> pd.DataFrame:
     return validate(df, TEST_RUNS)
 
 
+MAX_JOB_GAP = 20
+
+
+def ci_builds(runs: pd.DataFrame, max_gap: int = MAX_JOB_GAP) -> pd.Series:
+    """CI build of every row, rebuilt from job ids (the data has no build ids).
+
+    Travis numbers the jobs of one build consecutively (build B -> jobs B+1, B+2, ...). So jobs
+    of the same commit whose ids are at most ``max_gap`` apart are one build; a bigger gap is a
+    later rebuild. Measured on RTPTorrent: 90% of same-commit gaps are <= 5, 5.6% are > 1000.
+    Jobs without a known commit are their own build.
+    """
+    jobs = runs[["project", "build_id", "commit_sha"]].drop_duplicates()
+    jobs = jobs.assign(_id=jobs["build_id"].astype("int64"))
+    jobs = jobs.sort_values(["project", "commit_sha", "_id"])
+    gap = jobs.groupby(["project", "commit_sha"], dropna=False)["_id"].diff()
+    new_build = gap.isna() | (gap > max_gap) | jobs["commit_sha"].isna()
+    jobs["ci_build"] = (jobs["project"] + ":" + new_build.cumsum().astype(str))
+    lookup = jobs.set_index(["project", "build_id"])["ci_build"]
+    return pd.Series(lookup.reindex(pd.MultiIndex.from_frame(runs[["project", "build_id"]]))
+                     .to_numpy(), index=runs.index, name="ci_build")
+
+
 def read_commits(root: Path) -> pd.DataFrame:
     return pd.read_csv(root / COMMITS_FILE, dtype={"tr_job_id": "int64", "git_commit_id": str})
 

@@ -108,6 +108,7 @@ def _pairs(args: argparse.Namespace) -> int:
 
     from testpilot_research import pairs
     from testpilot_research.schema import LabelSource
+    from testpilot_research.sources.rtptorrent import ci_builds
 
     rtp_dir = processed_dir("rtptorrent")
     runs_all = pd.read_parquet(rtp_dir / "test_runs.parquet")
@@ -121,6 +122,7 @@ def _pairs(args: argparse.Namespace) -> int:
     for project in projects:
         started = time.monotonic()
         runs = runs_all[runs_all["project"] == project]
+        runs = runs.assign(ci_build=ci_builds(runs))  # flaky flips only across CI builds
         repo = Path(args.repos) / project.replace("/", "@", 1)
         order = (runs.dropna(subset=["commit_sha"]).groupby("commit_sha")["build_seq"].min()
                  .sort_values())
