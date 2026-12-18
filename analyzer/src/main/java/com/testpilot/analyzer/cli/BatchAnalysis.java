@@ -47,6 +47,7 @@ final class BatchAnalysis {
         int unreachedChangedTypes,
         int unmappedFiles,
         int parseProblems,
+        int changedParseProblems,
         int testClasses,
         ChangeAnalysis.Stats stats,
         List<Impact> impacted) {
@@ -78,6 +79,7 @@ final class BatchAnalysis {
             analysis.fileChanges().size(), mainFiles, testFiles, added, deleted,
             analysis.changedTypes().size(), analysis.unreachedChangedTypes().size(),
             analysis.unmappedFiles().size(), analysis.parseProblems().size(),
+            analysis.changedFileParseProblems().size(),
             analysis.testClasses().size(), analysis.stats(), impacted);
     }
 

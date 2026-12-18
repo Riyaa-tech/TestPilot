@@ -171,3 +171,17 @@ def test_change_facts_from_changes_table():
     assert list(f["unseen_files"]) == [False, True]
     assert list(f["analysis_complete"]) == [True, False]
     assert np.isfinite(f["untested_share"]).all()
+
+
+def test_layer0_counts_only_parse_problems_in_changed_files():
+    # Deviation 2 (docs/07): x has a never-parsing unchanged file (incomplete, 0 changed problems)
+    # -> not Layer 0; y could not parse a file it changed -> Layer 0.
+    pairs = pd.DataFrame({"project": ["p", "p"], "build_id": [1, 2], "change_id": ["x", "y"],
+                          "build_seq": [1, 2]})
+    changes = pd.DataFrame({
+        "project": ["p", "p"], "change_id": ["x", "y"], "categories": ["METHOD_BODY"] * 2,
+        "changed_types": [1, 1], "unreached_changed_types": [0, 0], "new_types": [0, 0],
+        "new_methods": [0, 0], "analysis_complete": [False, False],
+        "changed_parse_problems": [0, 1]})
+    f = pol.change_facts(pairs, changes)
+    assert list(f["analysis_complete"]) == [True, False]

@@ -7,7 +7,8 @@ analysis, history from earlier builds, the model's probability and the *estimate
 
 Proposed policy P (docs/01 section 2.4, docs/06):
 
-* **Layer 0, hard rules -> FULL.** A build file or CI config changed; the analysis is incomplete;
+* **Layer 0, hard rules -> FULL.** A build file or CI config changed; a changed Java file could not
+  be parsed;
   the project has fewer than ``min_history_builds`` earlier builds.
 * **Layer 1, mandatory tests.** Changed test classes (distance 0) and tests that directly use a
   changed class (distance 1). Always run.
@@ -80,7 +81,14 @@ def change_facts(pairs: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
     changed = joined["changed_types"].fillna(0).astype(float)
     unreached = joined["unreached_changed_types"].fillna(0).astype(float)
     jobs["layer0_file"] = has(LAYER0_CATEGORIES).to_numpy()
-    jobs["analysis_complete"] = joined["analysis_complete"].fillna(False).astype(bool).to_numpy()
+    # Layer 0 "analysis failed" (docs/07 Deviation 2): a file this change added or modified could
+    # not be parsed. Files that never parse in any commit are a fixed blind spot, not a risk of
+    # this change. Older CHANGES tables without the column fall back to "any parse problem".
+    if "changed_parse_problems" in joined:
+        bad = joined["changed_parse_problems"].fillna(1).astype(float) > 0
+    else:
+        bad = ~joined["analysis_complete"].fillna(False).astype(bool)
+    jobs["analysis_complete"] = (~bad).to_numpy()
     jobs["untested_share"] = np.where(changed > 0, unreached / changed.where(changed > 0), 0.0)
     jobs["new_code"] = (has(NEW_CODE_CATEGORIES)
                         | (joined["new_types"].fillna(0) > 0)

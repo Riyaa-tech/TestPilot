@@ -94,6 +94,7 @@ CHANGES = Table(
         Column("unreached_changed_types", "Int64", doc="changed classes no test reaches (novelty)"),
         Column("unmapped_files", "Int64"),
         Column("parse_problems", "Int64"),
+        Column("changed_parse_problems", "Int64"),
         Column("test_classes", "Int64", doc="runnable test classes the analyzer found"),
         Column("impacted_tests", "Int64", doc="test classes statically reachable"),
         Column("analysis_complete", "boolean"),

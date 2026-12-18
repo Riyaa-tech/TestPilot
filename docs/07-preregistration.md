@@ -105,3 +105,20 @@ A claim that is not confirmed is reported as such. We won't change the rules aft
 - **Consistency:** applied to **both** datasets. The new jar is `analyzer-v2.jar`. RTPTorrent PAIRS, the E3 and E4 dev runs and `e4_frozen.json` are rebuilt with it **before** the confirmatory run, using the same frozen selection rule. Any change in dev numbers is reported in docs/07 (results).
 - **Outcome on dev (checked before confirmation):** the new analyzer gives byte-identical results (ignoring timings) for all 13,328 RTPTorrent commits. So RTPTorrent PAIRS, the E3/E4 dev results and `e4_frozen.json` are unchanged, and no dev rerun was needed. (jOOQ's 226 incomplete analyses have a different cause: one real source file per commit that the parser cannot read. They stay incomplete.)
 - **Everything else stays as pre-registered:** claims, pass/fail rules, grids and seeds.
+
+### Deviation 2: Layer 0 "analysis failed" means a *changed* Java file could not be read
+
+- **Found:** after Deviation 1, still before any confirmatory result. All commits of sonarqube and sling, and 118 of yamcs, stayed "incomplete":
+  - sonarqube: one sample file of an integration-test project (`it/it-projects/.../module_b/src/IgnoredFile.java`);
+  - sling: template files under `.../src/main/resources/archetype-resources/src/main/java/...`;
+  - yamcs: one real source file the parser cannot read.
+
+  Together, sonarqube and sling hold about a third of TCP-CI's failing jobs, so this rule alone would decide most of P's cost on TCP-CI.
+- **Why the old rule is wrong:** a file that fails to parse in *every* commit is a fixed blind spot of the analysis. It says nothing about the risk of a particular change. One broken sample file would switch off selection for a whole project forever. The risk Layer 0 should catch is that **this change** touched code we could not read.
+- **Change:**
+  - the analyzer also reports `changedParseProblems` (parse problems in files the change added or modified; unit test `ChangedParseProblemsTest`);
+  - CHANGES gets `changed_parse_problems`;
+  - Layer 0 sends a job to the full suite when that count is > 0 (`policy.change_facts`, unit test).
+
+  `analysis_complete` (any parse problem) is still stored and reported.
+- **Consistency:** jar `analyzer-v3.jar`. Both datasets' PAIRS are rebuilt with it. **The E3 dev run on RTPTorrent is redone** (Layer 0 affects P), and its numbers are reported next to the M6 ones. E4 (method B) doesn't use Layer 0, so `e4_frozen.json` is unchanged.
