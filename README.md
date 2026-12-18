@@ -4,7 +4,7 @@ An intelligent regression testing and test optimization platform (final-year B.T
 
 TestPilot watches GitHub pushes, works out which tests a change can affect, and tells GitHub Actions to run only those, falling back to the full test suite whenever it isn't confident enough.
 
-**Current stage:** Milestone 6 (selection policy and experiment E3) complete; a scope decision on the paper claim is open (docs/06 section 6). See the roadmap in the evaluation report.
+**Current stage:** Milestone 7 in progress: confirmatory tests on held-out TCP-CI data (scope decision 6: honest evaluation paper + online recalibration as an extra experiment). See the roadmap in the evaluation report.
 
 ## Quick start
 
@@ -33,4 +33,5 @@ docker compose up --build
 3. [Analysis core (M3)](docs/03-m3-analysis-core.md): how change analysis works, tests with hand-derived answers, real-project check
 4. [Research data pipeline (M4)](docs/04-m4-data-pipeline.md): datasets, noise rules, leak-free splits, experiment E1 on 854 real bugs
 5. [Training data and baselines (M5)](docs/05-m5-training-data-and-baselines.md): PAIRS from 13,328 real CI commits, flaky-rule correction, experiment E2 (baselines B1–B4 with confidence intervals)
-6. [Selection policy (M6)](docs/06-m6-selection-policy.md): Layers 0–3, the 80/50 baseline, experiment E3 on 330 failing CI jobs, decision needed on the paper claim
+6. [Selection policy (M6)](docs/06-m6-selection-policy.md): Layers 0–3, the 80/50 baseline, experiment E3 on 330 failing CI jobs
+7. [Pre-registration (M7)](docs/07-preregistration.md): claims C1–C10, pass/fail rules and frozen settings, fixed before any held-out (TCP-CI) result
