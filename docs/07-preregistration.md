@@ -103,4 +103,5 @@ A claim that is not confirmed is reported as such. We won't change the rules aft
 
   Inside `src/<set>/java`, every `.java` file stays code, whatever its package is called. 6 new unit tests; analyzer 60/60.
 - **Consistency:** applied to **both** datasets. The new jar is `analyzer-v2.jar`. RTPTorrent PAIRS, the E3 and E4 dev runs and `e4_frozen.json` are rebuilt with it **before** the confirmatory run, using the same frozen selection rule. Any change in dev numbers is reported in docs/07 (results).
+- **Outcome on dev (checked before confirmation):** the new analyzer gives byte-identical results (ignoring timings) for all 13,328 RTPTorrent commits. So RTPTorrent PAIRS, the E3/E4 dev results and `e4_frozen.json` are unchanged, and no dev rerun was needed. (jOOQ's 226 incomplete analyses have a different cause: one real source file per commit that the parser cannot read. They stay incomplete.)
 - **Everything else stays as pre-registered:** claims, pass/fail rules, grids and seeds.
