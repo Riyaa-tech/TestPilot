@@ -123,16 +123,22 @@ def run_fold(name, pairs, changes, x, y, split, facts, seed=0):
         s, j = pol.fixed_80_50(test, f_test, score)
         sel[(label, None)], jobs[(label, None)] = s.to_numpy(), j
     tuned_cfg = {label: tune_p(val, f_val, p_val, base) for label, base in p_variants().items()}
+    # B4_cost_aware: same model, tests ranked by p / estimated duration (no layers).
+    c_val = p_val / pol.estimated_duration(val).to_numpy()
+    c_test = p_test / pol.estimated_duration(test).to_numpy()
     for target in TARGETS:
         t = pol.tune_threshold(val, p_val, target)
         sel[("B4_ml", target)] = p_test >= t
         tuned[f"B4_ml@{target}"] = {"threshold": t}
+        tc = pol.tune_threshold(val, c_val, target)
+        sel[("B4_cost_aware", target)] = c_test >= tc
+        tuned[f"B4_cost_aware@{target}"] = {"threshold": tc}
         for label in p_variants():
             cfg = tuned_cfg[label][target]
             s, j = pol.proposed(test, f_test, p_test, cfg)
             sel[(label, target)], jobs[(label, target)] = s.to_numpy(), j
             tuned[f"{label}@{target}"] = {"alpha": cfg.alpha, "novelty_full": cfg.novelty_full}
-    return {"test": test, "p": p_test, "facts": f_test, "sel": sel, "jobs": jobs,
+    return {"test": test, "p": p_test, "c": c_test, "facts": f_test, "sel": sel, "jobs": jobs,
             "tuned": tuned, "fold": name,
             "val_failing_jobs": int(val.loc[val["label_fails"] == 1, pol.JOB].drop_duplicates()
                                     .shape[0])}
@@ -192,7 +198,8 @@ def novelty_table(results: list[dict]) -> pd.DataFrame:
         in_group = pd.MultiIndex.from_frame(tests[pol.JOB]).isin(keys)
         sub = tests[in_group]
         for key in results[0]["sel"]:
-            if key[0] not in ("B2_static", "B4_ml", "P", "P_no_layer3", "B5_80_50_balanced"):
+            if key[0] not in ("B2_static", "B4_ml", "B4_cost_aware", "P", "P_cost_aware",
+                              "P_no_layer3", "B5_80_50_balanced"):
                 continue
             chosen = np.concatenate([r["sel"][key] for r in results])[in_group]
             m = ev.selection_metrics(sub, pd.Series(chosen))
@@ -211,6 +218,12 @@ def curves(results: list[dict], tuned_cfg: dict[str, pol.PolicyConfig]) -> pd.Da
     for q in np.unique(np.quantile(p, np.linspace(0, 1, 201))):
         s = p >= q
         out.append({"method": "B4_ml", "knob": float(q), "time_run_share": time_of(tests, s),
+                    "failing_jobs_caught": pol.catch_rate(tests, s)})
+    c = np.concatenate([r["c"] for r in results])
+    for q in np.unique(np.quantile(c, np.linspace(0, 1, 201))):
+        s = c >= q
+        out.append({"method": "B4_cost_aware", "knob": float(q),
+                    "time_run_share": time_of(tests, s),
                     "failing_jobs_caught": pol.catch_rate(tests, s)})
     for label, cfg in tuned_cfg.items():
         for alpha in pol.ALPHA_GRID:
@@ -279,7 +292,10 @@ def run(data: Path, out: Path, seed: int = 0, projects: list[str] | None = None)
     novelty = novelty_table(results)
     # P's curve uses fold B's tuned novelty setting at 0.95 (the knob swept is alpha).
     nov = results[-1]["tuned"]["P@0.95"]["novelty_full"]
+    nov_c = results[-1]["tuned"]["P_cost_aware@0.95"]["novelty_full"]
     curve = curves(results, {"P": pol.PolicyConfig(alpha=0, novelty_full=nov),
+                             "P_cost_aware": pol.PolicyConfig(alpha=0, novelty_full=nov_c,
+                                                              cost_aware=True),
                              "P_no_layer3": p_variants()["P_no_layer3"]})
     pooled = table[table["fold"] == "pooled"].set_index(["method", "target"], drop=False)
     matched = []
@@ -287,10 +303,12 @@ def run(data: Path, out: Path, seed: int = 0, projects: list[str] | None = None)
         tshare = pooled.loc[(method, target), "time_run_share"]
         matched.append({"method": method, "target": target, "time_run_share": tshare,
                         "failing_jobs_caught": pooled.loc[(method, target), "failing_jobs_caught"],
-                        "B4_best_at_same_time": at_time(curve, "B4_ml", tshare),
-                        "P_best_at_same_time": at_time(curve, "P", tshare)})
+                        **{f"{m}_best_at_same_time": at_time(curve, m, tshare)
+                           for m in ("B4_ml", "B4_cost_aware", "P", "P_cost_aware")}})
     pairs_tbl = pd.DataFrame(
         [paired(results, ("P", t), ("B4_ml", t), seed=seed) for t in TARGETS]
+        + [paired(results, ("P_cost_aware", t), ("B4_cost_aware", t), seed=seed)
+           for t in TARGETS]
         + [paired(results, ("P", t), ("P_no_layer3", t), seed=seed) for t in TARGETS])
 
     out.mkdir(parents=True, exist_ok=True)

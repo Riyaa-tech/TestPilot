@@ -1,0 +1,52 @@
+group,method,target,jobs,failing_jobs,failing_jobs_caught,time_run_share
+new code (class/method/signature),B2_static,,2613,117,0.9231,0.9057
+new code (class/method/signature),B5_80_50_balanced,,2613,117,1.0,0.9666
+new code (class/method/signature),B4_ml,0.9,2613,117,0.8291,0.2549
+new code (class/method/signature),B4_cost_aware,0.9,2613,117,0.8034,0.0951
+new code (class/method/signature),P,0.9,2613,117,0.9915,0.9496
+new code (class/method/signature),P_cost_aware,0.9,2613,117,0.9915,0.9488
+new code (class/method/signature),P_no_layer3,0.9,2613,117,0.9231,0.5762
+new code (class/method/signature),B4_ml,0.95,2613,117,0.8889,0.5199
+new code (class/method/signature),B4_cost_aware,0.95,2613,117,0.9573,0.1788
+new code (class/method/signature),P,0.95,2613,117,0.9915,0.96
+new code (class/method/signature),P_cost_aware,0.95,2613,117,0.9915,0.9523
+new code (class/method/signature),P_no_layer3,0.95,2613,117,0.9402,0.7263
+new code (class/method/signature),B4_ml,0.99,2613,117,0.9915,0.9016
+new code (class/method/signature),B4_cost_aware,0.99,2613,117,0.9829,0.5133
+new code (class/method/signature),P,0.99,2613,117,1.0,0.9846
+new code (class/method/signature),P_cost_aware,0.99,2613,117,1.0,0.9842
+new code (class/method/signature),P_no_layer3,0.99,2613,117,0.9573,0.9108
+untested changed class,B2_static,,2068,52,0.4615,0.1353
+untested changed class,B5_80_50_balanced,,2068,52,1.0,0.9651
+untested changed class,B4_ml,0.9,2068,52,0.8077,0.0828
+untested changed class,B4_cost_aware,0.9,2068,52,0.7115,0.0633
+untested changed class,P,0.9,2068,52,0.7692,0.2312
+untested changed class,P_cost_aware,0.9,2068,52,0.7885,0.2281
+untested changed class,P_no_layer3,0.9,2068,52,0.7885,0.189
+untested changed class,B4_ml,0.95,2068,52,0.9231,0.2434
+untested changed class,B4_cost_aware,0.95,2068,52,0.8462,0.1226
+untested changed class,P,0.95,2068,52,0.9808,0.5782
+untested changed class,P_cost_aware,0.95,2068,52,0.8462,0.2416
+untested changed class,P_no_layer3,0.95,2068,52,0.8462,0.2405
+untested changed class,B4_ml,0.99,2068,52,0.9808,0.5983
+untested changed class,B4_cost_aware,0.99,2068,52,0.9231,0.3316
+untested changed class,P,0.99,2068,52,0.9808,0.6356
+untested changed class,P_cost_aware,0.99,2068,52,0.9808,0.4094
+untested changed class,P_no_layer3,0.99,2068,52,0.9808,0.5405
+no new or untested code,B2_static,,4549,189,0.4233,0.3331
+no new or untested code,B5_80_50_balanced,,4549,189,0.963,0.9297
+no new or untested code,B4_ml,0.9,4549,189,0.7937,0.2695
+no new or untested code,B4_cost_aware,0.9,4549,189,0.7249,0.1155
+no new or untested code,P,0.9,4549,189,0.8095,0.5247
+no new or untested code,P_cost_aware,0.9,4549,189,0.8413,0.4784
+no new or untested code,P_no_layer3,0.9,4549,189,0.8466,0.5247
+no new or untested code,B4_ml,0.95,4549,189,0.8783,0.4604
+no new or untested code,B4_cost_aware,0.95,4549,189,0.8413,0.2011
+no new or untested code,P,0.95,4549,189,0.8889,0.5953
+no new or untested code,P_cost_aware,0.95,4549,189,0.9101,0.5348
+no new or untested code,P_no_layer3,0.95,4549,189,0.9153,0.6785
+no new or untested code,B4_ml,0.99,4549,189,0.9894,0.8718
+no new or untested code,B4_cost_aware,0.99,4549,189,0.9312,0.5106
+no new or untested code,P,0.99,4549,189,0.9471,0.877
+no new or untested code,P_cost_aware,0.99,4549,189,0.9418,0.8113
+no new or untested code,P_no_layer3,0.99,4549,189,0.9577,0.8917
