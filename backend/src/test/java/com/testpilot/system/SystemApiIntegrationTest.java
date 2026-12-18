@@ -31,7 +31,8 @@ class SystemApiIntegrationTest {
         mockMvc.perform(get("/api/v1/system/info"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("TestPilot"))
-            .andExpect(jsonPath("$.schemaVersion").value("1"))
+            // Grows with every migration; it only has to be reported.
+            .andExpect(jsonPath("$.schemaVersion").value(org.hamcrest.Matchers.matchesPattern("\\d+")))
             // The backend must keep working when the ML service is down (safe degradation).
             .andExpect(jsonPath("$.mlService.status").value("DOWN"));
     }
