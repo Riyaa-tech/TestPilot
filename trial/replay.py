@@ -87,6 +87,37 @@ def build_commit(work: Path, upstream_sha: str, parent: str | None, extra: dict[
         return git(work, *args, env=env)
 
 
+def resume_problem(done: list[dict], shas: list[str]) -> str | None:
+    """Why the saved progress can't continue this list of commits, or None if it can.
+
+    Resuming is only safe when the commits already replayed are exactly the *first* commits of
+    the list, in the same order. Example of what this prevents: a 3-commit test replay (the 3
+    newest commits) followed by a 40-commit replay with the same state file. Without this check
+    the 3 were skipped as "done" and commit 1 of 40 was built on top of the newest commit, so its
+    change ran backwards through history.
+    """
+    replayed = [d["upstream"] for d in done]
+    if replayed == shas[:len(replayed)]:
+        return None
+    return ("the state file holds a different replay (other --count, --start or upstream). "
+            "Use a new --state file and a new, empty trial repository or branch.")
+
+
+def target_problem(work: Path, target: str, branch: str, done: list[dict]) -> str | None:
+    """Why the target branch isn't where the saved progress expects it, or None if it is."""
+    out = git(work, "ls-remote", target, f"refs/heads/{branch}")
+    head = out.split()[0] if out else None
+    expected = done[-1]["replayed"] if done else None
+    if head == expected:
+        return None
+    if expected is None:
+        return (f"branch {branch} of the target already has commits ({head[:7]}) but there is no "
+                "state file. Use a new, empty trial repository or branch.")
+    found = head[:7] if head else "no branch"
+    return (f"branch {branch} of the target is at {found}, but the state file's last replayed "
+            f"commit is {expected[:7]}. Someone else pushed, or this is another target.")
+
+
 def wait_for_run(github_repo: str, sha: str, timeout_s: int, poll_s: int) -> str:
     """Waits until the workflow run for `sha` has finished; returns its conclusion."""
     deadline = time.time() + timeout_s
@@ -138,29 +169,33 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     shas = commits_to_replay(work, args.branch, args.count, args.start)
+    problem = resume_problem(done, shas) or target_problem(work, args.target, args.target_branch, done)
+    if problem:
+        print(f"Stopped before pushing anything: {problem}")
+        return 2
     extra = {WORKFLOW_PATH: Path(args.workflow), **action_files(Path(args.action_dir))}
-    already = {d["upstream"] for d in done}
     parent = done[-1]["replayed"] if done else None
-    print(f"{len(shas)} upstream commits, {len(already)} already replayed.")
+    print(f"{len(shas)} upstream commits, {len(done)} already replayed.")
 
-    for i, upstream_sha in enumerate(shas, start=1):
-        if upstream_sha in already:
-            continue
+    for i, upstream_sha in enumerate(shas[len(done):], start=len(done) + 1):
         message = f"Replay {i}/{len(shas)} of {name}@{upstream_sha[:7]}\n\nUpstream commit: {upstream_sha}\n"
         replayed = build_commit(work, upstream_sha, parent, extra, message)
         print(f"[{i}/{len(shas)}] {upstream_sha[:7]} -> {replayed[:7]}", end="", flush=True)
-        conclusion = "not pushed"
+        entry = {"index": i, "upstream": upstream_sha, "replayed": replayed, "target": args.target,
+                 "conclusion": "not pushed"}
         if not args.dry_run:
             git(work, "push", "--quiet", args.target, f"{replayed}:refs/heads/{args.target_branch}")
-            conclusion = "pushed" if args.no_wait else wait_for_run(
-                args.github_repo, replayed, args.run_timeout, args.poll)
-        print(f"  {conclusion}")
-        done.append({"index": i, "upstream": upstream_sha, "replayed": replayed,
-                     "target": args.target, "conclusion": conclusion})
-        if not args.dry_run:
+            # Saved straight after the push: if this script stops while waiting, the next start
+            # knows the branch already holds this commit.
+            entry["conclusion"] = "pushed"
+            done.append(entry)
             state_file.write_text(json.dumps(state, indent=2))
+            if not args.no_wait:
+                entry["conclusion"] = wait_for_run(args.github_repo, replayed, args.run_timeout, args.poll)
+                state_file.write_text(json.dumps(state, indent=2))
+        print(f"  {entry['conclusion']}")
         parent = replayed
-        if conclusion == "timeout":
+        if entry["conclusion"] == "timeout":
             print("A run didn't finish in time. Check GitHub Actions, then run this again to resume.")
             return 1
     print("Replay finished.")

@@ -121,3 +121,46 @@ def test_waiting_needs_the_github_repository(tmp_path, upstream, target):
     with pytest.raises(SystemExit):
         replay.main(["--upstream", str(upstream), "--target", str(target),
                      "--work-dir", str(tmp_path / "work")])
+
+
+def test_a_different_replay_with_the_same_state_file_is_refused(tmp_path, upstream, target, capsys):
+    """What happened in the first commons-csv trial: a short test replay of the newest commits,
+    then a longer replay with the same state file. It must stop, not stack the longer replay on
+    top of the newest commit."""
+    up = run(upstream, "rev-list", "--reverse", "master").split()
+    assert replay_into(tmp_path, upstream, target, "--start", up[1]) == 0  # newest commit only
+    before = run(target, "rev-parse", "main")
+
+    assert replay_into(tmp_path, upstream, target) == 2  # now all 3, same state file
+
+    assert "state file holds a different replay" in capsys.readouterr().out
+    assert run(target, "rev-parse", "main") == before  # nothing pushed
+
+
+def test_a_target_with_commits_but_no_state_file_is_refused(tmp_path, upstream, target, capsys):
+    replay_into(tmp_path, upstream, target)
+    (tmp_path / "state.json").unlink()
+
+    assert replay_into(tmp_path, upstream, target) == 2
+    assert "already has commits" in capsys.readouterr().out
+
+
+def test_a_target_that_moved_since_the_last_push_is_refused(tmp_path, upstream, target, capsys):
+    up = run(upstream, "rev-list", "--reverse", "master").split()
+    replay_into(tmp_path, upstream, target, "--start", up[0])
+    state = json.loads((tmp_path / "state.json").read_text())
+    state["done"] = state["done"][:1]  # as if the second push happened but wasn't saved
+    (tmp_path / "state.json").write_text(json.dumps(state))
+
+    assert replay_into(tmp_path, upstream, target, "--start", up[0]) == 2
+    assert "state file's last replayed commit" in capsys.readouterr().out
+
+
+def test_each_replayed_commit_has_the_previous_upstream_commit_as_parent(tmp_path, upstream, target):
+    replay_into(tmp_path, upstream, target)
+    up = run(upstream, "rev-list", "--reverse", "master").split()
+    mine = run(target, "rev-list", "--reverse", "main").split()
+
+    for i in range(1, len(mine)):
+        parent = run(target, "rev-parse", f"{mine[i]}^")
+        assert f"Upstream commit: {up[i - 1]}" in run(target, "log", "-1", "--format=%B", parent)
