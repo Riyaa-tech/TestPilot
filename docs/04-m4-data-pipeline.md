@@ -192,6 +192,8 @@ For each of the 854 active Defects4J bugs:
 | distance from failing test to changed class (farthest trigger) | 1 hop: 507 · 2: 209 · 3: 84 · 4: 42 · 5+: 12 |
 | analyzer time per bug (full parse, no cache) | median 13.6 s |
 
+> **Re-run note (E7, 2026-12-28):** E1 was re-run with the current analyzer (byte-identical to the jar that built the training data). Every number in this table is unchanged. 7 Math bugs select one test class fewer, because a documentation example file is no longer read as code (Deviation 1); Math's mean share in `e1_d4j_summary.csv` moves from 59.3% to 59.2%. Details: `research/results/e7/e1_rerun/README.md`.
+
 Per project, the median selected share ranges from **5.4% (Commons Lang)** to **100% (Jackson, JxPath)**. Lang's classes are small, independent utilities. In Jackson almost everything depends on almost everything (a central `ObjectMapper`).
 
 **What this means — in one example.** For a typical Closure bug, static analysis selects ~205 of ~216 test classes, but only a fraction of them actually run the changed code, and usually just 1–2 fail. Static selection is **safe but saves almost nothing**. That is the measured version of the M3 Commons Lang finding (339/341 tests reachable), and it is the gap the risk model (Layer 2) has to close without losing the safety the static layer gives.
