@@ -74,7 +74,7 @@ GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App*
 
 | Setting | Value |
 |---|---|
-| Webhook URL | `https://<your-server>/api/v1/github/webhook` (for local tests, a tunnel such as smee.io) |
+| Webhook URL | `https://<your-server>/api/v1/github/webhook` (for local tests, the `tunnel` profile in docs/12) |
 | Webhook secret | a long random string, e.g. from `openssl rand -hex 32` |
 | Repository permissions | **Checks: Read and write**; **Contents: Read-only**; **Pull requests: Read-only**; Metadata: Read-only (automatic) |
 | Subscribe to events | **Push**, **Pull request** (installation events are always sent) |
