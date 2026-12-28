@@ -112,3 +112,17 @@ def test_h6_decision_rule(share, cover, cost, safety):
     assert h5["supported"] == (sum(map(cover, range(100))) >= 95
                                and h5["ci_low"] >= 0.90)
     assert res["paired"]["fully_covered"]["only_static"] == 100 - sum(map(cover, range(100)))
+
+
+def test_e1_rerun_diff_lists_changed_bugs_and_totals():
+    from testpilot_research.experiments.e1_rerun_diff import diff
+    base = {"project": "Csv", "status": "ok", "complete": True, "test_classes": 10,
+            "max_trigger_distance": 1, "trigger_classes": 2}
+    old = pd.DataFrame([{**base, "bug_id": 1, "selected": 5, "trigger_found": 2},
+                        {**base, "bug_id": 2, "selected": 5, "trigger_found": 1}])
+    new = pd.DataFrame([{**base, "bug_id": 1, "selected": 5, "trigger_found": 2},
+                        {**base, "bug_id": 2, "selected": 6, "trigger_found": 2}])
+    changes, totals = diff(old, new)
+    assert changes["bug_id"].tolist() == [2]
+    assert changes.loc[0, "changed"] == "selected;trigger_found;fully_covered"
+    assert totals.set_index("run")["fully_covered"].to_dict() == {"original": 1, "rerun": 2}
