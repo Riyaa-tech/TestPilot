@@ -141,6 +141,18 @@ class ShadowModeIntegrationTest {
                 FROM shadow_summary WHERE selector = 'B2_static'""").toString())
             .isEqualTo("{evaluated_runs=1, runs_with_failures=1, runs_with_a_miss=0, time_share=0.8400}");
 
+        // The trial export views (trial/export.sh) see the same run.
+        assertThat(jdbc.queryForMap("""
+                SELECT repository, run_kind, failed_tests, test_classes, failing_classes, analysis_status,
+                       layer0_reasons, impacted_tests, analysis_attempts FROM trial_runs""").toString())
+            .isEqualTo("{repository=demo-org/bank, run_kind=FULL, failed_tests=1, test_classes=2, "
+                       + "failing_classes=1, analysis_status=DONE, layer0_reasons=, impacted_tests=1, "
+                       + "analysis_attempts=1}");
+        assertThat(jdbc.queryForList("""
+                SELECT selector || ':' || picked || ':' || caught || '/' || failing_classes || ':' || total_ms
+                FROM trial_shadow ORDER BY selector""", String.class))
+            .containsExactly("B2_B3_history:1:1/1:1000", "B2_static:1:1/1:1000");
+
         // Posted in the background (other tests' check runs may still arrive): wait up to 10 s.
         String expected = "`B2_static` would have run 1 of 2 test classes (84% of the test time) "
                           + "and caught 1 of 1 failing classes.";

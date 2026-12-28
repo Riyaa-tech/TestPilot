@@ -62,6 +62,9 @@ jobs:
       - run: pip install pytest ruff
       - run: ruff check .
       - run: pytest -q tests
+      # The real-repository trial kit (trial/): standard library only, like the Action.
+      - run: ruff check . && pytest -q tests
+        working-directory: trial
 
   research:
     name: Research pipeline (Python)

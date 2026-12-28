@@ -22,3 +22,7 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# Trial kit working files (trial/replay.py) and exported trial data before review
+.replay-work/
+replay-state.json

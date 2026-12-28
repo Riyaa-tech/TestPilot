@@ -1,0 +1,57 @@
+# TestPilot trial workflow. replay.py adds this file (and a copy of the TestPilot Action) to
+# every replayed commit, so it is identical in all of them and never shows up as a change.
+#
+# Repository settings (Settings → Secrets and variables → Actions → Variables):
+#   TESTPILOT_URL   your server's public address, e.g. https://abc-def.trycloudflare.com
+#   TESTPILOT_JAVA  Java version for the project (optional, default 21)
+# Changing a variable needs no new commit: update TESTPILOT_URL whenever the tunnel restarts.
+name: TestPilot trial
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # lets the job prove to TestPilot which repository and run it is
+
+# One run at a time, in push order. replay.py waits for each run before the next push, because
+# GitHub cancels a *pending* run when a newer one joins the group.
+concurrency:
+  group: testpilot-trial
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ vars.TESTPILOT_JAVA || '21' }}
+          cache: maven
+
+      - id: testpilot
+        uses: ./.github/testpilot-action/select
+        with:
+          server-url: ${{ vars.TESTPILOT_URL }}
+
+      - name: Run tests
+        env:
+          TESTPILOT_ARGS: ${{ steps.testpilot.outputs.maven-args }}
+        # Skips release-only checks (licence headers, API compatibility, javadoc) that some
+        # projects run in the test phase; they are not tests. Unused flags are ignored.
+        run: >-
+          mvn -B -ntp test
+          -Drat.skip=true -Djapicmp.skip=true -Danimal.sniffer.skip=true
+          -Dmaven.javadoc.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
+          -Djacoco.skip=true $TESTPILOT_ARGS
+
+      - if: always()   # report even when tests fail: failures are the most useful data
+        uses: ./.github/testpilot-action/report
+        with:
+          server-url: ${{ vars.TESTPILOT_URL }}
+          selection-id: ${{ steps.testpilot.outputs.selection-id }}
+          decision: ${{ steps.testpilot.outputs.decision }}

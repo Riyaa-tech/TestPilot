@@ -56,5 +56,17 @@ services:
     ports:
       - "8081:8081"
 
+  # For the real-repository trial only: a temporary public https:// address for the dashboard
+  # (and, through it, the webhook and Action endpoints). Start with:
+  #   docker compose --profile tunnel up -d
+  #   docker compose logs tunnel | grep trycloudflare.com
+  # The address changes on every restart (see docs/12-m11-real-repository-trial.md).
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://frontend:8081
+    depends_on:
+      - frontend
+
 volumes:
   pgdata:
