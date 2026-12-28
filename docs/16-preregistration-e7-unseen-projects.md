@@ -1,6 +1,6 @@
 # Pre-registration E7 (exploratory): policy P on projects its model has never seen
 
-Status: **DRAFT 3 (final candidate), for review. No E7 analysis has been run.** Once approved, this file is frozen by a commit before any E7 code computes a result. After that, changes are only added as dated deviations in §9, never by editing the plan.
+Status: **FROZEN on 2026-12-28 (approved draft 3, commit 16ca0cb). No E7 analysis had been run at freezing.** Once approved, this file is frozen by a commit before any E7 code computes a result. After that, changes are only added as dated deviations in §9, never by editing the plan.
 
 **Changes from draft 1 (2026-12-28), made at your request before freezing:**
 - §2.1: what "unseen" means, which target-project data may be used, and how short history is handled.

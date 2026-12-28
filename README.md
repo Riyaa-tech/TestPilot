@@ -45,4 +45,4 @@ docker compose up --build
 13. [Trial data repair (M12)](docs/13-m12-data-repair.md): every run accounted for, the replay bug, correction rules, corrected dataset
 14. [Research audit](docs/14-research-audit.md): independent re-check of the pre-registration, claims C1–C10, Defects4J and the SUBTYPE ablation; findings for the paper and M13
 15. [M13 step 0–1: reproducibility check and retrain](docs/15-m13-reproducibility-check.md): P's pipeline, data checks, retrained model `research/models/p-tcpci-v1` (all 36 recorded settings and the E3 results reproduce exactly)
-16. [Pre-registration E7, exploratory, DRAFT 3](docs/16-preregistration-e7-unseen-projects.md): P on projects its model never saw (TCP-CI leave-one-out, Defects4J cold start); not started
+16. [Pre-registration E7, exploratory, FROZEN](docs/16-preregistration-e7-unseen-projects.md): P on projects its model never saw (TCP-CI leave-one-out, Defects4J cold-start stress test)
