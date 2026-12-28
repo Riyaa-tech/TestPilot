@@ -13,11 +13,11 @@ from testpilot_research.experiments.e2_baselines import load
 from testpilot_research.experiments.e3_policies import folds, run_fold
 
 
-def make_data(tmp_path, builds=60, tests=12, seed=1):
+def make_data(tmp_path, builds=60, tests=12, seed=1, projects=("p1", "p2")):
     """Two small synthetic projects; a test fails more often when the change reaches it."""
     rng = np.random.default_rng(seed)
     pairs, changes, runs = [], [], []
-    for project in ("p1", "p2"):
+    for project in projects:
         for b in range(builds):
             change = f"{project}-c{b}"
             changes.append({"project": project, "change_id": change, "files_changed": 2,
