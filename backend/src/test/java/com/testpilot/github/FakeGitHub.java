@@ -36,6 +36,10 @@ public final class FakeGitHub implements AutoCloseable {
     /** If true, the person's installation list fails (GitHub trouble during login). */
     public volatile boolean userApiDown;
     public static final String USER_TOKEN = "ghu_fakeUserToken";
+    /** GET /app/installations answer (null = 404), and per installation id its repositories. */
+    public volatile String appInstallations;
+    public final Map<Long, String> installationRepositories = new ConcurrentHashMap<>();
+    private volatile long lastTokenInstallation;
     /** If set, zipball redirects go to this host instead (to test the host check). */
     public volatile String redirectHost;
 
@@ -53,6 +57,7 @@ public final class FakeGitHub implements AutoCloseable {
             String answer;
             int status;
             if (path.matches("/app/installations/\\d+/access_tokens")) {
+                lastTokenInstallation = Long.parseLong(path.split("/")[3]);
                 status = 201;
                 answer = "{\"token\":\"" + INSTALLATION_TOKEN + "\",\"expires_at\":\"2999-01-01T00:00:00Z\"}";
             } else if (path.matches("/repos/[^/]+/[^/]+/check-runs")) {
@@ -81,6 +86,12 @@ public final class FakeGitHub implements AutoCloseable {
                 status = 200;
                 answer = parent == null ? "{\"parents\":[]}"
                                         : "{\"parents\":[{\"sha\":\"" + parent + "\"}]}";
+            } else if (path.equals("/app/installations")) {
+                status = appInstallations == null ? 404 : 200;
+                answer = appInstallations == null ? "{}" : appInstallations;
+            } else if (path.equals("/installation/repositories")) {
+                status = 200;
+                answer = "{\"repositories\":" + installationRepositories.getOrDefault(lastTokenInstallation, "[]") + "}";
             } else if (path.equals("/login/oauth/access_token")) {
                 status = 200;
                 answer = "{\"access_token\":\"" + USER_TOKEN + "\",\"token_type\":\"bearer\",\"scope\":\"\"}";

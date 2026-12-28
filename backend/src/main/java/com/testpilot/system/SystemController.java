@@ -1,5 +1,8 @@
 package com.testpilot.system;
 
+import com.testpilot.auth.GitHubLogin;
+import com.testpilot.github.GitHubAppClient;
+import com.testpilot.github.GitHubProperties;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.flywaydb.core.Flyway;
@@ -20,12 +23,19 @@ public class SystemController {
     private final Flyway flyway;
     private final MlServiceClient mlServiceClient;
     private final ObjectProvider<BuildProperties> buildProperties;
+    private final GitHubAppClient github;
+    private final GitHubProperties githubProperties;
+    private final GitHubLogin login;
 
     public SystemController(Flyway flyway, MlServiceClient mlServiceClient,
-                            ObjectProvider<BuildProperties> buildProperties) {
+                            ObjectProvider<BuildProperties> buildProperties, GitHubAppClient github,
+                            GitHubProperties githubProperties, GitHubLogin login) {
         this.flyway = flyway;
         this.mlServiceClient = mlServiceClient;
         this.buildProperties = buildProperties;
+        this.github = github;
+        this.githubProperties = githubProperties;
+        this.login = login;
     }
 
     @GetMapping("/info")
@@ -38,6 +48,11 @@ public class SystemController {
         info.put("version", build != null ? build.getVersion() : "dev");
         info.put("schemaVersion", current != null ? current.getVersion().getVersion() : null);
         info.put("mlService", mlServiceClient.health());
+        // Setup check: only yes/no, never a secret or how many repositories there are.
+        info.put("github", Map.of(
+            "appConfigured", github.isEnabled(),
+            "webhookSecretConfigured", !githubProperties.webhookSecret().isBlank(),
+            "loginConfigured", login.isEnabled()));
         return info;
     }
 }

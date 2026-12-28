@@ -34,9 +34,11 @@ public class WebhookService {
     }
 
     private final JdbcClient jdbc;
+    private final RepositoryRegistry registry;
 
-    public WebhookService(JdbcClient jdbc) {
+    public WebhookService(JdbcClient jdbc, RepositoryRegistry registry) {
         this.jdbc = jdbc;
+        this.registry = registry;
     }
 
     /**
@@ -179,25 +181,12 @@ public class WebhookService {
     }
 
     private long upsertInstallation(long githubId, String login) {
-        return jdbc.sql("""
-                INSERT INTO installations (github_installation_id, account_login)
-                VALUES (:g, :login)
-                ON CONFLICT (github_installation_id) DO UPDATE SET account_login = EXCLUDED.account_login
-                RETURNING id""")
-            .param("g", githubId).param("login", login).query(Long.class).single();
+        return registry.installation(githubId, login);
     }
 
     private long upsertRepository(long installationId, JsonNode repo, String defaultBranch) {
-        return jdbc.sql("""
-                INSERT INTO repositories (installation_id, github_repo_id, full_name, default_branch)
-                VALUES (:inst, :rid, :name, COALESCE(:branch, 'main'))
-                ON CONFLICT (github_repo_id) DO UPDATE
-                   SET full_name = EXCLUDED.full_name, installation_id = EXCLUDED.installation_id,
-                       default_branch = COALESCE(:branch, repositories.default_branch)
-                RETURNING id""")
-            .param("inst", installationId).param("rid", repo.path("id").asLong())
-            .param("name", repo.path("full_name").asString(""))
-            .param("branch", defaultBranch).query(Long.class).single();
+        return registry.repository(installationId, repo.path("id").asLong(),
+                                   repo.path("full_name").asString(""), defaultBranch);
     }
 
     private void upsertCommit(long repoId, String sha, String parent, String branch, Integer pr,

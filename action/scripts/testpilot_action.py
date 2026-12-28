@@ -165,7 +165,9 @@ def parse_reports(paths: list[str]) -> list[dict]:
             continue
         suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
         for suite in suites:
-            name = suite.get("name", "")
+            # A nested test class ("LoanTest$WhenLate", JUnit 5 @Nested) counts towards its
+            # outer class: that is the file TestPilot selects, and running it runs both.
+            name = suite.get("name", "").split("$", 1)[0]
             if not CLASS_NAME.match(name) or len(name) > 512:
                 continue
             c = classes.setdefault(name, {"name": name, "tests": 0, "failures": 0, "errors": 0,

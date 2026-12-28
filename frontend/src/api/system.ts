@@ -3,6 +3,8 @@ export interface SystemInfo {
   version: string
   schemaVersion: string | null
   mlService: { status: string; version?: string; model_version?: string | null }
+  /** Setup check (yes/no only). */
+  github?: { appConfigured: boolean; webhookSecretConfigured: boolean; loginConfigured: boolean }
 }
 
 export async function fetchSystemInfo(): Promise<SystemInfo> {

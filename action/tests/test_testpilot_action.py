@@ -205,6 +205,16 @@ def test_inconsistent_counts_are_capped(tmp_path):
     assert (c["failures"], c["errors"], c["skipped"], c["timeMs"]) == (2, 0, 0, 0)
 
 
+def test_nested_test_classes_count_towards_their_outer_class(tmp_path):
+    suite = '<testsuite name="{}" tests="{}" failures="{}" errors="0" skipped="0" time="{}"/>'
+    paths = [write(tmp_path, "TEST-a.xml", suite.format("com.bank.LoanTest", 2, 0, 0.5)),
+             write(tmp_path, "TEST-b.xml", suite.format("com.bank.LoanTest$WhenLate", 3, 1, 0.25))]
+
+    assert tp.parse_reports(paths) == [
+        {"name": "com.bank.LoanTest", "tests": 5, "failures": 1, "errors": 0, "skipped": 0,
+         "timeMs": 750}]
+
+
 @pytest.mark.parametrize("server", [{"status": 201, "answer": {"status": "stored"}}], indirect=True)
 def test_report_uploads_the_summary(server, tmp_path):
     write(tmp_path, "TEST-a.xml", SUREFIRE)

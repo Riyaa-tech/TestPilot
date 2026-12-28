@@ -25,6 +25,7 @@ describe('SystemStatus', () => {
             version: '0.1.0',
             schemaVersion: '1',
             mlService: { status: 'DOWN' },
+            github: { appConfigured: true, webhookSecretConfigured: false, loginConfigured: true },
           }),
         ),
       ),
@@ -35,6 +36,8 @@ describe('SystemStatus', () => {
     expect(await screen.findByText('Up · v0.1.0')).toBeInTheDocument()
     expect(screen.getByText('Version 1')).toBeInTheDocument()
     expect(screen.getByText('DOWN')).toBeInTheDocument()
+    expect(screen.getByText('Missing')).toBeInTheDocument()
+    expect(screen.getAllByText('Configured')).toHaveLength(2)
   })
 
   it('reports an unreachable backend', async () => {

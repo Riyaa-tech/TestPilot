@@ -35,7 +35,11 @@ class SystemApiIntegrationTest {
             // Grows with every migration; it only has to be reported.
             .andExpect(jsonPath("$.schemaVersion").value(org.hamcrest.Matchers.matchesPattern("\\d+")))
             // The backend must keep working when the ML service is down (safe degradation).
-            .andExpect(jsonPath("$.mlService.status").value("DOWN"));
+            .andExpect(jsonPath("$.mlService.status").value("DOWN"))
+            // Setup check: nothing configured in this test.
+            .andExpect(jsonPath("$.github.appConfigured").value(false))
+            .andExpect(jsonPath("$.github.webhookSecretConfigured").value(false))
+            .andExpect(jsonPath("$.github.loginConfigured").value(false));
     }
 
     @Test

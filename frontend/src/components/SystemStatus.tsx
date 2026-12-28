@@ -44,6 +44,25 @@ export function SystemStatus() {
             value={data.mlService.status === 'UP' ? 'Up' : data.mlService.status}
             ok={data.mlService.status === 'UP'}
           />
+          {data.github && (
+            <>
+              <StatusRow
+                label="GitHub App"
+                value={data.github.appConfigured ? 'Configured' : 'Not set up'}
+                ok={data.github.appConfigured}
+              />
+              <StatusRow
+                label="Webhook secret"
+                value={data.github.webhookSecretConfigured ? 'Set' : 'Missing'}
+                ok={data.github.webhookSecretConfigured}
+              />
+              <StatusRow
+                label="Sign-in with GitHub"
+                value={data.github.loginConfigured ? 'Configured' : 'Not set up'}
+                ok={data.github.loginConfigured}
+              />
+            </>
+          )}
         </div>
       )}
     </section>

@@ -197,6 +197,66 @@ public class GitHubAppClient {
         return URLEncoder.encode(s, StandardCharsets.UTF_8);
     }
 
+    /** Where the App is installed. {@code suspended}: an owner paused it. */
+    public record Installation(long id, String accountLogin, boolean suspended) {
+    }
+
+    /** A repository an installation covers. */
+    public record InstalledRepository(long id, String fullName, String defaultBranch) {
+    }
+
+    /** Pages read per list (100 items each), against runaway loops. */
+    static final int MAX_PAGES = 20;
+
+    /** Every installation of this App (signed with the App's own JWT). */
+    public List<Installation> installations() {
+        List<Installation> all = new java.util.ArrayList<>();
+        for (int page = 1; page <= MAX_PAGES; page++) {
+            JsonNode list = http.get().uri("/app/installations?per_page=100&page={p}", page)
+                .header("Authorization", "Bearer " + appJwt(clock.instant()))
+                .retrieve().body(JsonNode.class);
+            if (list == null || !list.isArray() || list.isEmpty()) {
+                break;
+            }
+            list.forEach(i -> all.add(new Installation(i.path("id").asLong(),
+                    i.path("account").path("login").asString(""), !i.path("suspended_at").isNull()
+                        && !i.path("suspended_at").isMissingNode())));
+            if (list.size() < 100) {
+                break;
+            }
+        }
+        return all;
+    }
+
+    /** The repositories one installation covers ({@code metadata: read}, the smallest permission). */
+    public List<InstalledRepository> installationRepositories(long installationId) {
+        JsonNode answer = http.post()
+            .uri("/app/installations/{id}/access_tokens", installationId)
+            .header("Authorization", "Bearer " + appJwt(clock.instant()))
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of("permissions", Map.of("metadata", "read")))
+            .retrieve().body(JsonNode.class);
+        if (answer == null || !answer.hasNonNull("token")) {
+            throw new IllegalStateException("GitHub returned no installation token");
+        }
+        String token = answer.get("token").asString();
+        List<InstalledRepository> all = new java.util.ArrayList<>();
+        for (int page = 1; page <= MAX_PAGES; page++) {
+            JsonNode body = http.get().uri("/installation/repositories?per_page=100&page={p}", page)
+                .header("Authorization", "Bearer " + token).retrieve().body(JsonNode.class);
+            JsonNode repos = body == null ? null : body.path("repositories");
+            if (repos == null || !repos.isArray() || repos.isEmpty()) {
+                break;
+            }
+            repos.forEach(r -> all.add(new InstalledRepository(r.path("id").asLong(),
+                    r.path("full_name").asString(""), r.path("default_branch").asString(null))));
+            if (repos.size() < 100) {
+                break;
+            }
+        }
+        return all;
+    }
+
     /** An installation token for one repository with only {@code permissions}; cached. */
     String installationToken(long installationId, long repoId, Map<String, String> permissions) {
         String key = installationId + "/" + repoId + "/" + permissions;
