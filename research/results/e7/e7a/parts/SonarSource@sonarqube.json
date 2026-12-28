@@ -1,0 +1,24 @@
+{
+  "project": "SonarSource/sonarqube",
+  "P_lopo@0.9": {
+    "alpha": 0.079433,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.00028411234440857533
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.050119,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 0.0001443736711363213
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.00631,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 4.314279447084331e-05
+  }
+}

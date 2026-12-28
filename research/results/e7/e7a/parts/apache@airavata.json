@@ -1,0 +1,24 @@
+{
+  "project": "apache/airavata",
+  "P_lopo@0.9": {
+    "alpha": 0.079433,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.00022590737621004073
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.039811,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 0.00010012304851327401
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.003981,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 3.6130052301471356e-05
+  }
+}

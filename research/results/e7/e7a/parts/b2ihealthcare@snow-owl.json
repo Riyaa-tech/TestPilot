@@ -1,0 +1,24 @@
+{
+  "project": "b2ihealthcare/snow-owl",
+  "P_lopo@0.9": {
+    "alpha": 0.1,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.00026294367586791314
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.039811,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 0.00011713985936500065
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.003162,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 2.744344319710643e-05
+  }
+}

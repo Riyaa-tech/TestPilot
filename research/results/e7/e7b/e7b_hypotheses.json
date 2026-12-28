@@ -1,0 +1,15 @@
+{
+  "H5": {
+    "fully_covered_share": 1.0,
+    "ci_low": 0.9956897847791564,
+    "rule": "fully covered share >= 0.95 and exact CI low >= 0.90",
+    "supported": true
+  },
+  "H6": {
+    "cost_condition": false,
+    "safety_condition": true,
+    "supported": false,
+    "wording": "no meaningful improvement over static selection",
+    "rule": "cost: median diff <= -0.10, CI high < 0, Wilcoxon p < 0.05; safety: fully covered share >= B2's - 0.02 and only-static <= 1% of bugs"
+  }
+}

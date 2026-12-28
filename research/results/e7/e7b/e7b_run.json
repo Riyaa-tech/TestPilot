@@ -1,0 +1,10 @@
+{
+  "preregistration": "docs/16 (frozen 5f39a69)",
+  "git_commit": "9b15f59f0e959cc82394642480c19638e5792892",
+  "seed": 0,
+  "target": 0.95,
+  "e1_rerun_sha256": "e066ed61f5e4006c438e9ad1cab1632b3d55552d3f7d90b042485bd8b89d8d1e",
+  "model_manifest_sha256": "1e2aa7e0932acc9a2c85e4588d7d8891fa088e6ac3897f3e3c3c911d84dba1d9",
+  "bugs_evaluated": 854,
+  "bugs_excluded": 0
+}

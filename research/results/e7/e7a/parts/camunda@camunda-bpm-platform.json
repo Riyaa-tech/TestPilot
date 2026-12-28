@@ -1,0 +1,24 @@
+{
+  "project": "camunda/camunda-bpm-platform",
+  "P_lopo@0.9": {
+    "alpha": 0.063096,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.0001852070072102163
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.031623,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 6.582717379309414e-05
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.003981,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 1.3267433465256216e-05
+  }
+}

@@ -108,15 +108,16 @@ def e7b(results: Path) -> None:
     check("E7b: evaluated + excluded = E1 re-run bugs",
           n_bugs.iloc[0] + len(excluded) == len(e1))
 
-    b2 = per_bug[per_bug["approach"] == "B2_static"].merge(e1, on=["project", "bug_id"],
-                                                         suffixes=("", "_e1"))
+    e1_cols = e1.rename(columns={c: f"{c}_e1" for c in e1.columns
+                                 if c not in ("project", "bug_id")})
+    b2 = per_bug[per_bug["approach"] == "B2_static"].merge(e1_cols, on=["project", "bug_id"])
     e1_cover = b2["trigger_found_e1"] == b2["trigger_classes_e1"]
     check("E7b: B2 fully covered = E1 re-run, bug by bug",
           bool((b2["fully_covered"] == e1_cover).all()),
           f"{int((b2['fully_covered'] != e1_cover).sum())} differ")
     check("E7b: B2 class share = E1 selected/test_classes (where class lists agree)",
           bool(np.allclose(b2.loc[b2["test_classes"] == b2["test_classes_e1"], "class_share"],
-                           (b2["selected"] / b2["test_classes_e1"])
+                           (b2["selected_e1"] / b2["test_classes_e1"])
                            [b2["test_classes"] == b2["test_classes_e1"]])),
           f"{int((b2['test_classes'] != b2['test_classes_e1']).sum())} bugs with extra classes")
     frozen = per_bug[per_bug["approach"] == "P_frozen"]

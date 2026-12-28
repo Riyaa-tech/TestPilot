@@ -263,4 +263,11 @@ Detected bugs are reported next to these results but don't decide H6. Every outc
 
 ## 9. Deviations
 
-None yet.
+All added on 2026-12-28, after freezing (5f39a69). None changes a hypothesis, threshold, metric, method or decision rule.
+
+1. **Expected project count (§2.2).** The plan said "Expected: the 23 projects of E5". E5's file actually lists 25 TCP-CI projects, 4 of which (Graylog2, curator, paho.mqtt.java, jcabi-github) have no failing job in their test window. The eligibility rule fixed in §2.2 (≥ 1 failing test-window job) gives **21**. The "23" was a miscount in the draft; the rule was applied unchanged, and the list was written before any metric (`e7a_projects.csv`).
+2. **E7a ran in two invocations.** The first was stopped by the session's 2-hour limit for background jobs, during project 19 (thinkaurelius/titan). The runner is resumable by design: the 18 finished projects were kept and titan was recomputed from scratch. Each project is independent with seed 0, so this has no effect on results.
+3. **Analyzer jar (§3.2), clarification.** The analyzer rebuilt from the current commit is byte-identical to `analyzer-v3.jar` (same SHA-256), so "built from the current commit" and "same jar as training" both hold.
+4. **Code check on the trial repository.** To confirm that E7b's change row equals the analyzer's batch summary, both modes were run on 11 commit pairs of the trial repository (commons-csv-trial): 154 fields, 0 differences. No outcome was read and nothing was tuned. Commons-csv is a Defects4J project (Csv), but this check involves only code formulas, no bug data.
+5. **Audit script fix.** The first run of `research/audit/e7_check.py` crashed in its E7b part on a column-name bug in the audit's own merge (pandas adds suffixes only to clashing columns). The audit code was fixed and re-run; no E7 output changed.
+6. **Post-hoc diagnostic (not pre-registered).** After seeing that cold-start P chose the full suite for every bug, a diagnostic measured the cold-start probabilities (docs/17 §4). It is labelled as post-hoc everywhere and decides nothing.

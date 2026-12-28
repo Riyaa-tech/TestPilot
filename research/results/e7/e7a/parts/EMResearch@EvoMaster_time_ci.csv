@@ -1,0 +1,17 @@
+project,method,time_ci_low,time_ci_high
+EMResearch/EvoMaster,B1_full,1.0,1.0
+EMResearch/EvoMaster,B2_static,0.094,0.2357
+EMResearch/EvoMaster,B3_history,0.1858,0.2572
+EMResearch/EvoMaster,B2_B3,0.2611,0.391
+EMResearch/EvoMaster,B4_cost_aware_lopo@0.9,0.4622,0.5364
+EMResearch/EvoMaster,P_lopo@0.9,0.6755,0.7799
+EMResearch/EvoMaster,P_seen@0.9,0.6395,0.736
+EMResearch/EvoMaster,P_lopo_cold@0.9,1.0,1.0
+EMResearch/EvoMaster,B4_cost_aware_lopo@0.95,0.7682,0.8229
+EMResearch/EvoMaster,P_lopo@0.95,0.8677,0.9386
+EMResearch/EvoMaster,P_seen@0.95,0.8849,0.9465
+EMResearch/EvoMaster,P_lopo_cold@0.95,1.0,1.0
+EMResearch/EvoMaster,B4_cost_aware_lopo@0.99,1.0,1.0
+EMResearch/EvoMaster,P_lopo@0.99,0.9973,1.0
+EMResearch/EvoMaster,P_seen@0.99,1.0,1.0
+EMResearch/EvoMaster,P_lopo_cold@0.99,1.0,1.0

@@ -1,0 +1,12 @@
+{
+  "preregistration": "docs/16 (frozen 5f39a69)",
+  "git_commit": "4c87e0987bf8ec5d8b93562953c068d99a88e861",
+  "seed": 0,
+  "neg_rate": 0.2,
+  "data_sha256": {
+    "changes.parquet": "64e68cfb8a98d7f805b083817dc5ef7488c4275fcd38e5d46c0bb5f94ad4a304",
+    "test_runs.parquet": "d848550d9c247c7f2687e02e3a31603d26e6af6c64a01a32039b33c009fb8307",
+    "pairs.parquet/*": "974cf51e19893979949b2b430e1434e480e0765441e6965776fd896276cbacc1"
+  },
+  "model_manifest_sha256": "1e2aa7e0932acc9a2c85e4588d7d8891fa088e6ac3897f3e3c3c911d84dba1d9"
+}

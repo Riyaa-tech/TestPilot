@@ -1,0 +1,24 @@
+{
+  "project": "eclipse/jetty.project",
+  "P_lopo@0.9": {
+    "alpha": 0.1,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.0003161148849240708
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.063096,
+    "novelty_full": 1.0
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 0.00012578707094582778
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.003981,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 1.996474421254112e-05
+  }
+}

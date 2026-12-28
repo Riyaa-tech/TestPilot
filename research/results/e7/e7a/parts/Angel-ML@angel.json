@@ -1,0 +1,24 @@
+{
+  "project": "Angel-ML/angel",
+  "P_lopo@0.9": {
+    "alpha": 0.079433,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.00024286217328505747
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.039811,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 9.021826611545686e-05
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.00631,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 1.4152113241949513e-05
+  }
+}

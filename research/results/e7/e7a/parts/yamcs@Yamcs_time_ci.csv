@@ -1,0 +1,17 @@
+project,method,time_ci_low,time_ci_high
+yamcs/Yamcs,B1_full,1.0,1.0
+yamcs/Yamcs,B2_static,0.4888,0.6925
+yamcs/Yamcs,B3_history,0.0116,0.0312
+yamcs/Yamcs,B2_B3,0.4952,0.6975
+yamcs/Yamcs,B4_cost_aware_lopo@0.9,0.7726,0.8173
+yamcs/Yamcs,P_lopo@0.9,0.8356,0.9193
+yamcs/Yamcs,P_seen@0.9,0.8407,0.9242
+yamcs/Yamcs,P_lopo_cold@0.9,1.0,1.0
+yamcs/Yamcs,B4_cost_aware_lopo@0.95,0.9049,0.9176
+yamcs/Yamcs,P_lopo@0.95,0.9553,0.992
+yamcs/Yamcs,P_seen@0.95,0.9049,0.9635
+yamcs/Yamcs,P_lopo_cold@0.95,1.0,1.0
+yamcs/Yamcs,B4_cost_aware_lopo@0.99,0.9918,0.9981
+yamcs/Yamcs,P_lopo@0.99,0.9997,1.0
+yamcs/Yamcs,P_seen@0.99,0.9998,1.0
+yamcs/Yamcs,P_lopo_cold@0.99,1.0,1.0

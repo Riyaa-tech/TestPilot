@@ -1,0 +1,24 @@
+{
+  "project": "zolyfarkas/spf4j",
+  "P_lopo@0.9": {
+    "alpha": 0.079433,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.00025358504384030315
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.039811,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 9.699871816473213e-05
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.003981,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 2.632274233681047e-05
+  }
+}

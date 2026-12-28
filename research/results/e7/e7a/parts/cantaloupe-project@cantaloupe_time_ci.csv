@@ -1,0 +1,17 @@
+project,method,time_ci_low,time_ci_high
+cantaloupe-project/cantaloupe,B1_full,1.0,1.0
+cantaloupe-project/cantaloupe,B2_static,0.3195,0.5517
+cantaloupe-project/cantaloupe,B3_history,0.0266,0.057
+cantaloupe-project/cantaloupe,B2_B3,0.3483,0.568
+cantaloupe-project/cantaloupe,B4_cost_aware_lopo@0.9,0.24,0.307
+cantaloupe-project/cantaloupe,P_lopo@0.9,0.7014,0.8301
+cantaloupe-project/cantaloupe,P_seen@0.9,0.7737,0.8764
+cantaloupe-project/cantaloupe,P_lopo_cold@0.9,1.0,1.0
+cantaloupe-project/cantaloupe,B4_cost_aware_lopo@0.95,0.7046,0.7671
+cantaloupe-project/cantaloupe,P_lopo@0.95,0.7652,0.87
+cantaloupe-project/cantaloupe,P_seen@0.95,0.8271,0.9203
+cantaloupe-project/cantaloupe,P_lopo_cold@0.95,1.0,1.0
+cantaloupe-project/cantaloupe,B4_cost_aware_lopo@0.99,0.9832,0.9938
+cantaloupe-project/cantaloupe,P_lopo@0.99,1.0,1.0
+cantaloupe-project/cantaloupe,P_seen@0.99,1.0,1.0
+cantaloupe-project/cantaloupe,P_lopo_cold@0.99,1.0,1.0

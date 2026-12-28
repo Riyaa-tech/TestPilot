@@ -1,0 +1,24 @@
+{
+  "project": "yamcs/Yamcs",
+  "P_lopo@0.9": {
+    "alpha": 0.1,
+    "novelty_full": 1.0
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.00026827363086475255
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.050119,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 8.047327371113428e-05
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.003981,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 1.499633351226029e-05
+  }
+}

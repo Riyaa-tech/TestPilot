@@ -1,0 +1,17 @@
+project,method,time_ci_low,time_ci_high
+apache/rocketmq,B1_full,1.0,1.0
+apache/rocketmq,B2_static,0.303,0.4961
+apache/rocketmq,B3_history,0.0114,0.0213
+apache/rocketmq,B2_B3,0.3163,0.5064
+apache/rocketmq,B4_cost_aware_lopo@0.9,0.146,0.2066
+apache/rocketmq,P_lopo@0.9,0.4264,0.5666
+apache/rocketmq,P_seen@0.9,0.4135,0.563
+apache/rocketmq,P_lopo_cold@0.9,1.0,1.0
+apache/rocketmq,B4_cost_aware_lopo@0.95,0.2542,0.3338
+apache/rocketmq,P_lopo@0.95,0.6477,0.7611
+apache/rocketmq,P_seen@0.95,0.6632,0.7843
+apache/rocketmq,P_lopo_cold@0.95,1.0,1.0
+apache/rocketmq,B4_cost_aware_lopo@0.99,0.7672,0.8202
+apache/rocketmq,P_lopo@0.99,1.0,1.0
+apache/rocketmq,P_seen@0.99,1.0,1.0
+apache/rocketmq,P_lopo_cold@0.99,1.0,1.0

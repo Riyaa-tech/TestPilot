@@ -1,0 +1,24 @@
+{
+  "project": "eclipse/steady",
+  "P_lopo@0.9": {
+    "alpha": 0.079433,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.00020231017266125685
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.031623,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 4.8514990785617114e-05
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.00631,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 5.209772165501528e-07
+  }
+}

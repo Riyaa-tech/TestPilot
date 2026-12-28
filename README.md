@@ -46,3 +46,4 @@ docker compose up --build
 14. [Research audit](docs/14-research-audit.md): independent re-check of the pre-registration, claims C1–C10, Defects4J and the SUBTYPE ablation; findings for the paper and M13
 15. [M13 step 0–1: reproducibility check and retrain](docs/15-m13-reproducibility-check.md): P's pipeline, data checks, retrained model `research/models/p-tcpci-v1` (all 36 recorded settings and the E3 results reproduce exactly)
 16. [Pre-registration E7, exploratory, FROZEN](docs/16-preregistration-e7-unseen-projects.md): P on projects its model never saw (TCP-CI leave-one-out, Defects4J cold-start stress test)
+17. [E7 results (exploratory)](docs/17-e7-results.md): P not shown safe on unseen projects (H1, H2 not supported); cold-start P falls back to the full suite; no improvement over static selection on Defects4J

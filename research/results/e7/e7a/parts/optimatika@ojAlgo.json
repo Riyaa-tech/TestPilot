@@ -1,0 +1,24 @@
+{
+  "project": "optimatika/ojAlgo",
+  "P_lopo@0.9": {
+    "alpha": 0.1,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.9": {
+    "threshold": 0.0002773071114215044
+  },
+  "P_lopo@0.95": {
+    "alpha": 0.039811,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.95": {
+    "threshold": 0.00011909413543799474
+  },
+  "P_lopo@0.99": {
+    "alpha": 0.007943,
+    "novelty_full": null
+  },
+  "B4_cost_aware_lopo@0.99": {
+    "threshold": 1.9004332242155676e-05
+  }
+}
