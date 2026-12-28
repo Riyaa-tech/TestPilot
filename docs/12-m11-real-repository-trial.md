@@ -128,7 +128,7 @@ The script pushes with your own git login and waits using the GitHub CLI (`gh au
 python3 trial/replay.py --upstream https://github.com/apache/commons-csv.git --count 40 --target https://github.com/<you>/commons-csv-trial.git --github-repo <you>/commons-csv-trial
 ```
 
-Try `--dry-run` first if you like: it builds the commits and pushes nothing. While it runs, watch the runs in the trial repository's Actions tab and in the TestPilot dashboard. Each run gets a "TestPilot" check with the shadow-mode lines.
+Try `--dry-run` first if you like: it builds the commits and pushes nothing. **Use a new `--state` file and a new, empty repository for every replay** (since M12 the script refuses anything else; docs/13 explains the bug this prevents). While it runs, watch the runs in the trial repository's Actions tab and in the TestPilot dashboard. Each run gets a "TestPilot" check with the shadow-mode lines.
 
 If a run fails because the tests fail, that is fine and useful: it is real data. If a run fails for another reason (for example the build needs a newer Java), set the repository variable `TESTPILOT_JAVA` (for example `17` or `21`) and re-run it from the Actions tab.
 
@@ -185,4 +185,6 @@ If you want failing runs in the trial, the honest way is a clearly labelled **fa
 
 **Overall progress: ~88%.**
 
-**Next:** run the trial (steps 1–6), then write the paper draft (M12) using the offline results (docs/05–07) for safety and the trial for feasibility and cost.
+**Update:** the first trial ran on 28 Dec 2026; its data and a replay bug are dealt with in [docs/13](13-m12-data-repair.md).
+
+**Next:** run the trial (steps 1–6), then write the paper draft using the offline results (docs/05–07) for safety and the trial for feasibility and cost.

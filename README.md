@@ -4,7 +4,7 @@ An intelligent regression testing and test optimization platform (final-year B.T
 
 TestPilot watches GitHub pushes, works out which tests a change can affect, and tells GitHub Actions to run only those, falling back to the full test suite whenever it isn't confident enough.
 
-**Current stage:** Milestone 11 complete: trial kit for a real GitHub repository (docs/12). Next: run the live trial (needs your GitHub App), then the paper draft (M12).
+**Current stage:** Milestone 12 in progress: repairing the first live trial's data (docs/13). Next: research audit, then the live selector (M13).
 
 ## Quick start
 
@@ -22,7 +22,7 @@ docker compose up --build
 | `analyzer/` | Java library + CLI: change analysis, dependency graph, test discovery, static test impact |
 | `backend/` | Spring Boot 4 (Java 21): REST API, GitHub integration, analysis, selection |
 | `action/` | Reusable GitHub Action for user repositories: ask TestPilot which tests to run, upload results |
-| `trial/` | Kit for a trial on a real GitHub repository: history replay, preflight check, data export (docs/12) |
+| `trial/` | Kit for a trial on a real GitHub repository: history replay, preflight check, data export, reconciliation and correction (docs/12, docs/13) |
 | `ml-service/` | Python FastAPI: serves the trained test-failure model |
 | `frontend/` | React + TypeScript dashboard |
 | `research/` | Python data pipeline: dataset loaders, leak-free splits, experiments, result summaries |
@@ -42,3 +42,4 @@ docker compose up --build
 10. [Shadow mode (M9)](docs/10-m9-shadow-mode.md): safe code download, job queue, shadow selectors scored against real full runs
 11. [Dashboard (M10)](docs/11-m10-dashboard.md): GitHub sign-in, per-person repository access, read-only dashboard, setup steps
 12. [Real repository trial (M11)](docs/12-m11-real-repository-trial.md): real-world fixes, history replay, preflight, export, step-by-step runbook
+13. [Trial data repair (M12)](docs/13-m12-data-repair.md): every run accounted for, the replay bug, correction rules, corrected dataset

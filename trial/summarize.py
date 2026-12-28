@@ -53,7 +53,13 @@ def quantiles(values: list[float]) -> str:
     return f"median {statistics.median(values):.1f}, p90 {p90:.1f}, max {values[-1]:.1f}"
 
 
-def summarize(runs: list[dict[str, str]], shadow: list[dict[str, str]]) -> str:
+DATA_NOTE = ("**Data:** REAL. Live GitHub Actions runs of {repos}, exported from TestPilot's "
+             "database. If the commits were replayed (trial/replay.py), the code changes are real "
+             "upstream history but their timing is compressed.")
+
+
+def summarize(runs: list[dict[str, str]], shadow: list[dict[str, str]], title: str = "Trial summary",
+              data_note: str = DATA_NOTE) -> str:
     repos = sorted({r["repository"] for r in runs})
     with_results = [r for r in runs if r["run_kind"]]
     full = [r for r in with_results if r["run_kind"] == "FULL"]
@@ -65,11 +71,9 @@ def summarize(runs: list[dict[str, str]], shadow: list[dict[str, str]]) -> str:
     reasons = Counter(reason.split(":")[0] for r in layer0 for reason in r["layer0_reasons"].split("; "))
 
     lines = [
-        "# Trial summary",
+        f"# {title}",
         "",
-        f"**Data:** REAL. Live GitHub Actions runs of {', '.join(repos) or '(none)'}, exported from "
-        "TestPilot's database. If the commits were replayed (trial/replay.py), the code changes are "
-        "real upstream history but their timing is compressed.",
+        data_note.format(repos=", ".join(repos) or "(none)"),
         "",
         "## Runs",
         "",
@@ -78,6 +82,9 @@ def summarize(runs: list[dict[str, str]], shadow: list[dict[str, str]]) -> str:
         f"- Full runs with at least one failing test class: {len(failing)} "
         f"({sum(int(num(r['failing_classes']) or 0) for r in failing)} failing classes in total)",
         f"- Test time of full runs (s): {quantiles(seconds)}",
+        *([f"- Re-executed runs (a later GitHub re-run or manual run of the commit): "
+           f"{sum(1 for r in with_results if r['re_executed'] == 'true')}"]
+          if runs and "re_executed" in runs[0] else []),
         "",
         "## Change analysis",
         "",
@@ -116,7 +123,10 @@ def summarize(runs: list[dict[str, str]], shadow: list[dict[str, str]]) -> str:
         "Test time share = time of the classes a selector would have run ÷ time of the full run, "
         "summed over scored runs. A run with a miss = at least one failing class not picked.",
     ]
-    if len(failing) < 10:
+    if not failing:
+        lines += ["", "**Caution:** no full run had a failing test class, so misses can't be "
+                  "measured here. Report this trial as a feasibility and cost result only."]
+    elif len(failing) < 10:
         lines += ["", f"**Caution:** only {len(failing)} full runs had failures. Miss rates from so few "
                   "runs are very uncertain (see the intervals); report them as a feasibility result, "
                   "not as a safety estimate."]

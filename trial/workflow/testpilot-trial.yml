@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ vars.TESTPILOT_JAVA || '21' }}
@@ -48,6 +48,16 @@ jobs:
           -Drat.skip=true -Djapicmp.skip=true -Danimal.sniffer.skip=true
           -Dmaven.javadoc.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
           -Djacoco.skip=true $TESTPILOT_ARGS
+
+      # Keeps the raw JUnit reports with the run for 30 days, so results can still be checked or
+      # recovered if TestPilot was unreachable (the first trial lost 14 runs' results that way).
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: "**/target/surefire-reports/TEST-*.xml"
+          retention-days: 30
+          if-no-files-found: ignore
 
       - if: always()   # report even when tests fail: failures are the most useful data
         uses: ./.github/testpilot-action/report
