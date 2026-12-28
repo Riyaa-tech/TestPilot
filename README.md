@@ -37,9 +37,10 @@ docker compose up --build
 5. [Training data and baselines (M5)](docs/05-m5-training-data-and-baselines.md): PAIRS from 13,328 real CI commits, flaky-rule correction, experiment E2 (baselines B1–B4 with confidence intervals)
 6. [Selection policy (M6)](docs/06-m6-selection-policy.md): Layers 0–3, the 80/50 baseline, experiment E3 on 330 failing CI jobs
 7. [Pre-registration (M7)](docs/07-preregistration.md): claims C1–C10, pass/fail rules and frozen settings, fixed before any held-out (TCP-CI) result
-8. [Confirmation results (M7)](docs/08-m7-confirmation-results.md): 5 of 10 claims confirmed on 733 held-out failing CI jobs; milestone report
+8. [Confirmation results (M7)](docs/08-m7-confirmation-results.md): 6 of 10 claims confirmed on 733 held-out failing CI jobs (first reported as 5, see docs/14); milestone report
 9. [GitHub integration (M8)](docs/09-m8-github-integration.md): signed webhooks, OIDC-authenticated Action, results upload, check runs, setup guide
 10. [Shadow mode (M9)](docs/10-m9-shadow-mode.md): safe code download, job queue, shadow selectors scored against real full runs
 11. [Dashboard (M10)](docs/11-m10-dashboard.md): GitHub sign-in, per-person repository access, read-only dashboard, setup steps
 12. [Real repository trial (M11)](docs/12-m11-real-repository-trial.md): real-world fixes, history replay, preflight, export, step-by-step runbook
 13. [Trial data repair (M12)](docs/13-m12-data-repair.md): every run accounted for, the replay bug, correction rules, corrected dataset
+14. [Research audit](docs/14-research-audit.md): independent re-check of the pre-registration, claims C1–C10, Defects4J and the SUBTYPE ablation; findings for the paper and M13

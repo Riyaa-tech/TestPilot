@@ -27,7 +27,9 @@ This file reports the confirmatory run promised in [docs/07](07-preregistration.
 | C9 | A model that has seen the project ranks better | PR-AUC 0.272 vs 0.239; better on 10 of 19 projects | **Confirmed (narrowly)** |
 | C10 | Thresholds transfer worse to unseen projects | same catch (93.7%), but unseen needs **47.1%** time vs 22.4% | **Confirmed** |
 
-**5 of 10 confirmed.** Our advance expectation (docs/07 section 3) was 10 of 10. The rest of this file explains what the 5 failures mean. Short version: they fail **in the direction of the simple method**. The plain calibrated model did better on held-out data than on dev, so the problems the layers were meant to fix were smaller there, and the layers still cost time.
+**6 of 10 confirmed** (C4, C6, C7, C8, C9, C10). Our advance expectation (docs/07 section 3) was 10 of 10. The rest of this file explains what the 4 failures mean.
+
+> **Correction (research audit, docs/14, finding F1):** this sentence first said "5 of 10" and "the 5 failures". That was a counting slip. The verdicts in the table above, in `research/results/claims_tcpci.csv`, and in an independent recomputation (`research/audit/claims_check.py`) have always been 6 confirmed and 4 not confirmed. No result changed. Short version: they fail **in the direction of the simple method**. The plain calibrated model did better on held-out data than on dev, so the problems the layers were meant to fix were smaller there, and the layers still cost time.
 
 ---
 
@@ -151,7 +153,7 @@ Suggested title, matching Decision 6: *"Do safety mechanisms help predictive tes
 - TCP-CI processed end to end: 25 projects, 14,526 commits, 0 analysis failures, 12.2M rows.
 - Analyzer v3: data `.java` files classified correctly; per-change parse problems (61 tests).
 - Memory engineering so 12M rows fit on a 15 GB machine, verified identical on dev.
-- Confirmatory runs E3–E6 and the mechanical scorer: **5 of 10 claims confirmed**, all reported.
+- Confirmatory runs E3–E6 and the mechanical scorer: **6 of 10 claims confirmed** (first written as 5; corrected in the research audit, docs/14), all reported.
 
 **Tests:** research 76/76 (ruff clean); analyzer 61/61.
 
