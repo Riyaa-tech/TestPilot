@@ -84,3 +84,13 @@ def test_project_root_finds_subfolder_layout(tmp_path):
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "A.java").write_text("x\n")
     assert project_root(tmp_path, patch) == tmp_path  # root wins when it has the file
+
+
+def test_save_analysis_copies_full_output_or_does_nothing(tmp_path):
+    from testpilot_research.experiments.d4j_static import save_analysis
+    out = tmp_path / "result.json"
+    out.write_text('{"analysis": {"complete": true}}')
+    save_analysis(out, None, "Csv", 1)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["result.json"]
+    save_analysis(out, tmp_path / "saved", "Csv", 1)
+    assert (tmp_path / "saved" / "Csv-1.json").read_text() == out.read_text()

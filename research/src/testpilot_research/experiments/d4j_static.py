@@ -149,8 +149,17 @@ def apply_patch(folder: Path, patch: Path) -> str | None:
     return error or "patch does not apply with -p1, -p0 or -p2"
 
 
+def save_analysis(result_json: Path, save_dir: Path | None, project: str, bug_id: int) -> None:
+    """Keep the analyzer's full output as ``<save_dir>/<project>-<bug_id>.json`` (E7b builds its
+    rows from it, docs/16 §3.2). Does not change any E1 column."""
+    if save_dir is not None:
+        save_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(result_json, save_dir / f"{project}-{bug_id}.json")
+
+
 def run_bug(framework: Path, repos: Path, jar: Path, project: str, bug_id: int,
-            fixed: str, work: Path, analyzer_args: tuple[str, ...] = ()) -> BugResult:
+            fixed: str, work: Path, analyzer_args: tuple[str, ...] = (),
+            save_dir: Path | None = None) -> BugResult:
     meta = framework / "projects" / project
     started = time.monotonic()
     base, head, out = work / "before", work / "after", work / "result.json"
@@ -178,6 +187,7 @@ def run_bug(framework: Path, repos: Path, jar: Path, project: str, bug_id: int,
         return BugResult(project, bug_id, "analysis_failed", note=analysed.stderr.strip()[-300:])
 
     analysis = json.loads(out.read_text())["analysis"]
+    save_analysis(out, save_dir, project, bug_id)
     trigger_file = meta / "trigger_tests" / str(bug_id)
     triggers = {normalize(t.split("::")[0]) for t in trigger_tests(trigger_file)}
     relevant_file = meta / "relevant_tests" / str(bug_id)
@@ -208,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--no-subtype-edges", action="store_true",
                         help="ablation: analyzer dependency graph with USES edges only")
+    parser.add_argument("--save-analysis", type=Path,
+                        help="also keep each bug's full analyzer output in this folder (E7b)")
     args = parser.parse_args(argv)
 
     bugs = active_bugs(args.framework, args.projects)
@@ -229,7 +241,8 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory(prefix="d4j-") as tmp:
             try:
                 return run_bug(args.framework, args.repos, args.jar, *bug, Path(tmp),
-                               ("--no-subtype-edges",) if args.no_subtype_edges else ())
+                               ("--no-subtype-edges",) if args.no_subtype_edges else (),
+                               args.save_analysis)
             except Exception as error:  # noqa: BLE001 - record and keep going
                 return BugResult(bug[0], bug[1], "analysis_failed", note=repr(error)[:300])
 
