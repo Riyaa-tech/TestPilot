@@ -1,7 +1,9 @@
 # E7 results (exploratory): policy P on projects its model has never seen
 
 Pre-registration: docs/16, frozen at commit **5f39a69** before any E7 result. Deviations: docs/16 §9 (none changes a hypothesis, threshold, metric or rule).
-All numbers come from `research/results/e7/`. They were recomputed independently by `research/audit/e7_check.py` (0 problems).
+All numbers come from `research/results/e7/`.
+
+> **Correction (2026-12-28, after review):** the first version of this report wrote H6's result as *"H6: no meaningful improvement over static selection"*, which could be read as if that were the hypothesis. H6 was the **improvement** hypothesis, and it was **not supported**. The wording in §1 and §3 now says so. No number or verdict changed. In `e7b_hypotheses.json`, the field `wording` is the pre-registered description of the outcome, and `supported: false` is the verdict. They were recomputed independently by `research/audit/e7_check.py` (0 problems).
 
 > **What kind of evidence this is.** E7 is **exploratory**. E7a re-uses TCP-CI test windows we had already seen; E7b is an **exploratory stress test** on data the model never saw, using a cold-start encoding that made up only 0.05% of its training rows. It is kept separate from the M7 confirmatory evidence (docs/07–08) and from the live CI trial (`results/trial/`).
 
@@ -14,7 +16,7 @@ All numbers come from `research/results/e7/`. They were recomputed independently
 | H3 E7a cost of not seeing the project | descriptive | catch −0.009 [−0.024, +0.003]; time +0.029 [−0.101, +0.155] | P-LOPO ≈ P-seen |
 | H4 E7a vs cost-aware ranking | descriptive; "comparable" if \|Δcatch\| ≤ 0.02 and \|Δtime\| ≤ 0.05 | Δcatch +0.003, **Δtime +0.389** | Not comparable: same catch, **P uses far more test time** |
 | **H5** E7b safety | fully covered ≥ 0.95 **and** exact CI low ≥ 0.90 | 854 / 854, CI [0.996, 1.000] | **Formally supported, but degenerate**: P-cold ran the full suite for every bug (§3) |
-| **H6** E7b improvement over static | cost: median Δshare ≤ −0.10 (CI < 0, Wilcoxon p < 0.05); safety: no loss of fully covered bugs | Δshare median **+0.050** (P-cold selects *more*); safety holds | **Not supported: "no meaningful improvement over static selection"** |
+| **H6** E7b: cold-start P is a meaningful improvement over static selection | cost: median Δshare ≤ −0.10 (CI < 0, Wilcoxon p < 0.05) **and** safety: no loss of fully covered bugs | Δshare median **+0.050** (P-cold selects *more*): cost condition **fails**; safety condition holds | **Not supported** |
 
 **In one sentence:** P is **not shown to be safe on unseen projects**. Where it stayed safe, it saved little time; with no history at all, it fell back to running every test.
 
@@ -96,7 +98,7 @@ With every history feature replaced by the never-run encoding, P-LOPO chose the 
   - median class-share difference **+0.050** [+0.050, +0.051], mean +0.181; Wilcoxon p < 0.001 (P-cold selects *more*);
   - discordant bugs: 0 / 0 for fully covered and for detected.
 - **H5 is formally supported but uninformative.** Cold-start P reached 100% only by running every test. It shows that the safety fallbacks work, not that P selects well without history.
-- **H6: "no meaningful improvement over static selection".** P-cold costs more and catches nothing extra. Static selection already fully covered every bug with a median of 95% of classes.
+- **H6 is not supported.** H6 stated that cold-start P is a meaningful improvement over static selection. Its cost condition failed: P-cold selected *more* classes, not at least 10 points fewer. Its safety condition held (no fully covered bug lost). Under §3.5's fixed wording, this outcome is described as "no meaningful improvement over static selection". That phrase describes the outcome; it is not the hypothesis. Static selection already fully covered every bug with a median of 95% of classes.
 
 ## 4. Why cold-start P runs everything (post-hoc diagnostic, not pre-registered)
 
