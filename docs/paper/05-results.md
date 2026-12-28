@@ -1,11 +1,14 @@
-# 5. Results (DRAFT 1, for review)
+# 5. Results (DRAFT 2, for review)
 
-> **Status:** first draft of the paper's results section, written 2026-12-28 after E7. It is not final text: wording, figures and section numbers are still open (see "Open points for review" at the end).
+> **Status:** second draft of the paper's results section (2026-12-28). Draft 2 adds RQ1 and RQ2 from the development set and follows the agreed structure 5.1–5.6. It is not final text: wording, figures and section numbers are still open (see "Open points for review" at the end).
 > **Sources:** every number comes from a committed result file named next to it. No number was computed for this draft alone.
-> **Kinds of evidence:** this section keeps three kinds apart and labels each result:
+> **Kinds of evidence:** this section keeps four kinds apart and labels each result:
+> - **Development set (exploratory)**: RTPTorrent, the data we used to design the method (RQ1, RQ2). These results *generated* the claims tested later; they are not independent confirmation.
 > - **Confirmatory**: pre-registered in docs/07 before the held-out data was touched (M7, TCP-CI).
 > - **Exploratory**: pre-registered in docs/16 (E7), but run on test windows we had already seen, or as a stress test.
 > - **Descriptive**: measured without a pass/fail rule fixed in advance (E1, post-hoc diagnostics).
+>
+> **Traceability:** every development-set number in 5.2–5.3 was re-checked against its result file, and the static-reach breakdown was recomputed from the processed data by `research/audit/dev_trace.py` (0 problems). The docs/06 tables were already checked number by number in the research audit (docs/14).
 >
 > The live CI trial (commons-csv) is **not** reported here: its data repair (M12) isn't closed yet, and it will be a separate section.
 
@@ -13,18 +16,19 @@
 
 ## 5.0 Overview
 
-| # | Question | Evidence | Short answer |
+| § | Question | Evidence | Short answer |
 |---|---|---|---|
-| RQ-S | Does the static layer select the tests that reveal real faults? | E1, Defects4J, descriptive | Yes for all 854 bugs, but it selects a median of 95% of test classes, so it saves almost nothing |
-| RQ3 | Do P's safety layers improve on plain calibrated ranking? | M7 C1–C8, TCP-CI, confirmatory | No. P is not safer and costs more time (C3 not confirmed, C4 confirmed) |
-| RQ5 | Does selection transfer to projects the model never saw? | M7 C9–C10, confirmatory; E7a, exploratory | The ranking transfers fairly well; the threshold doesn't; P is **not shown** safe on unseen projects (H1, H2 not supported) |
-| RQ4 (history part) | What does P do with no history at all? | E7a-cold and E7b, exploratory stress test | It runs the full suite every time: safe, but no saving and no improvement over static selection (H6 not supported) |
+| 5.1 | Does the static layer select the tests that reveal real faults? | E1, Defects4J, descriptive | Yes for all 854 bugs, but at a median of 95% of test classes, so it saves almost nothing |
+| 5.2 | RQ1: what do static, history and combined signals each contribute? | E2/E3, RTPTorrent, **development set** | Static and history miss *different* failures; the combined model beats either rule. **Only partly answered:** no per-feature-group model was trained |
+| 5.3 | RQ2: how does calibration affect risk estimates and selection? | E2/E3, RTPTorrent, **development set** | Calibration helps probabilities but they stay unreliable for rare failures; ranking is good, thresholds drifted, the 80/50 rule collapsed to the full suite |
+| 5.4 | RQ3–RQ5: do the claims from the development set hold on held-out data? | M7 C1–C10, TCP-CI, **confirmatory** | 6 of 10 confirmed. The safety layers don't help (C4); the drift seen on dev was small on held-out data (C2, C3 not confirmed); ranking transfers, thresholds don't (C9, C10) |
+| 5.5 | Is P safe on unseen projects, and what does it do with no history? | E7a, E7b, **exploratory** | P is **not shown** safe on unseen projects (H1, H2 not supported); with no history it always runs the full suite (H5 degenerate, H6 not supported) |
 
 **The main message, in one sentence:** in our data, safety layers on top of a calibrated failure ranking did not pay for themselves. That held on seen projects (confirmatory) and on unseen ones (exploratory). Without history the policy falls back to running everything.
 
 ---
 
-## 5.1 RQ-S: the static layer on real faults (E1, descriptive)
+## 5.1 E1: Defects4J static-selection evaluation (descriptive)
 
 **Set-up.** For each of the 854 active Defects4J bugs we re-introduced the bug into the fixed program and ran the analyzer on the change. Ground truth comes from Defects4J itself (its trigger tests really fail), not from our analyzer. A bug is **fully covered** if every trigger test class is selected, and **detected** if at least one is.
 
@@ -52,7 +56,95 @@
 
 ---
 
-## 5.2 RQ3: do the safety layers help? (M7, confirmatory)
+## 5.2 RQ1: what do static, history and combined signals contribute? (development set, exploratory)
+
+> **Development set.** RTPTorrent was used to design the method. The numbers here shaped the claims that M7 later tested on held-out data. They are reported as **exploratory** and are **not** independent evidence for any claim.
+
+**Data and set-up.**
+- PAIRS from 12 RTPTorrent projects not in TCP-CI: 13,328 commits analysed (0 failures), 1,056,591 (job, test) rows, 2,659 failing rows (`pairs_coverage.csv`). deeplearning4j was excluded: none of its CI commits exist in the published repository.
+- E3 uses two rolling-origin windows per project: **8,787 test jobs, 330 failing** (A: 223, B: 107). E2 is window B alone (4,247 jobs, 107 failing).
+- The model (B4) is gradient-boosted trees on 39 features: static distance and path type, test history, change size, change categories. It is isotonic-calibrated on validation only.
+
+**What RQ1 asked, and what was actually measured.** docs/01 planned to compare *models* trained on static, history, change and combined feature sets. **That per-group comparison was never run.** What exists is:
+1. how often each signal *reaches* a real failure;
+2. simple single-signal *rules* (B2: run statically reachable tests; B3: run tests that failed in the last 10 builds) against the combined model.
+
+The second comparison mixes two things: which features are used, and whether a model learns from them. So it does **not** tell us how much each feature group adds inside the model. RQ1 is therefore only **partly answered**.
+
+**Static and history reach different failures** (docs/05 §3, recomputed by `dev_trace.py`):
+- Only **1,502 of 2,659 failing rows (56.5%)** were statically reachable from the change.
+- The 1,157 unreached ones:
+
+| Why static analysis didn't reach the failing test | Rows |
+|---|---|
+| A build/CI file changed, or analysis incomplete (Layer 0 would run everything anyway) | 286 |
+| No Java change at all (docs, resources) | 304 |
+| Only test code changed | 115 |
+| Production Java changed, but the failing test isn't reachable | 452, of which **96.5% had failed before** (median past failure rate 12%) |
+
+Example: in okhttp, 4 networking test classes cause most of the unreached failures. They fail after edits to unrelated files. Static analysis finds failures *caused by the change*; history finds *chronic*, often environment-related failures.
+
+**Rules vs combined model** (E3 pooled, `e3_policies.csv`; 95% job-bootstrap intervals):
+
+| Method | Failing jobs caught | Test time |
+|---|---|---|
+| B2 static rule | 57.9% (52.0–63.3) | 47.5% |
+| B3 history rule | 66.4% (61.3–71.4) | **5.7%** |
+| B4 combined model, rank by *p*, target 0.95 | 88.8% (85.4–92.1) | 43.5% |
+| B4 combined model, cost-aware (*p* ÷ duration), target 0.95 | 87.3% (83.5–90.9) | **17.3%** |
+
+**Reading.**
+- Each single signal misses a large share: static about 42%, history about 34%.
+- The combined model catches more than either rule. At target 0.95, cost-aware ranking does it with about a third of static's time.
+- But the cost-aware gain comes mostly from *how tests are ordered* (cheap risky tests first), not from a feature group. So we can't credit it to static or history features.
+- The original RQ1 hypothesis, that the gain is largest for changes with little history, was **not tested**.
+
+**On held-out data (descriptive only, not pre-registered):** TCP-CI shows the same pattern (B2 32.6% catch at 28.2% time; B3 72.0% at 4.1%; 733 failing jobs, `e3_policies_tcpci.csv`). This is consistency, not a test of RQ1.
+
+---
+
+## 5.3 RQ2: calibration, risk estimates and selection (development set, exploratory)
+
+> **Development set**, as in 5.2. Two of the findings here (threshold drift and the 80/50 collapse) became claims C2 and C1. On held-out data C2 was **not confirmed** and C1 only partly held (5.4). The development-set findings must be read with that in mind.
+
+**Ranking vs probabilities** (E2, window B, `e2_summary_r95.json`):
+
+| | Validation (where calibrated) | Test (newer builds) |
+|---|---|---|
+| ROC-AUC | | 0.908 |
+| PR-AUC (random = 0.0005) | | 0.0107 (about 22× random) |
+| Brier skill score, raw model | | −0.158 |
+| Brier skill score, after isotonic calibration | **+0.079** | **−0.030** |
+| Recall of failing tests at the 0.95 threshold | 95.3% | **72.5%** |
+
+- **Brier skill** compares the model with "always predict the average failure rate". Above 0 means better than that constant.
+- Calibration improves the probabilities on newer builds (−0.158 → −0.030), but they still end up slightly worse than the constant.
+- The model **orders** tests well, but its probabilities, and thresholds tuned on them, carried over poorly to newer builds in this window.
+- ECE is reported in the files but isn't informative: with a failure rate of about 0.05%, almost all predictions fall into the lowest bin, so ECE is tiny for any model.
+
+**Effect on selection: thresholds tuned on the past** (E3, target 0.95, catch of failing jobs):
+
+| | Window A | Window B | Pooled |
+|---|---|---|---|
+| B4 (rank by *p*) | 93.3% | **79.4%** | 88.8% |
+| B4 cost-aware | 87.0% | 87.9% | 87.3% |
+
+On the development set, B4 missed its target clearly in window B, where conditions changed most. Note: E2 reports 74.8% for the same window. E2 tunes the threshold on recall of failing *tests*, E3 on failing *jobs* caught, so the two aren't the same measurement.
+
+**Effect on selection: fixed probability bands (the 80/50 rule, B5)** (`e3_policies.csv`):
+
+| Score read as "confidence" | Jobs run in full | Test time | Failing jobs caught |
+|---|---|---|---|
+| Calibrated probability | 99.6% | 99.9% | 100% |
+| Raw score of a class-balanced model | 85.2% | 94.8% | 97.9% |
+
+With calibrated probabilities, "80% likely to fail" would mean 4 in 5 such tests really fail. With a base rate around 0.05%, almost no test gets near that, so the rule runs nearly everything. A fixed threshold on a failure probability is the wrong tool for such rare events. Risk has to be turned into a **budget** (as P and the cost-aware ranking do), not compared with fixed bands.
+
+**What RQ2 does not cover.** Calibration across projects (part of the original RQ2) was not studied on the development set. On held-out data, E5 reports per-project Brier skill for seen and held-out models (`e5_cross_project.csv`), but no claim was pre-registered on it, so it isn't used here.
+
+---
+
+## 5.4 M7: confirmatory evaluation on held-out TCP-CI (RQ3–RQ5)
 
 **Set-up.** TCP-CI, 25 Java projects, two rolling-origin test windows: **6,944 test jobs, 733 failing**. Ten claims (C1–C10), each with a pass/fail rule, were derived from the RTPTorrent dev set and pre-registered (docs/07) before any TCP-CI result existed. Verdicts were produced by a scorer committed before the run, and recomputed independently in the research audit (docs/14). "Catch" is the share of failing jobs in which at least one failing test was selected. "Time" is the share of the full suite's run time.
 
@@ -74,18 +166,18 @@
 
 **Exploratory, same runs:** cost-aware ranking at target 0.95 caught 94.4% with **29.6%** of the time, the best tuned point in the table.
 
----
-
-## 5.3 RQ5: projects the model never saw
-
-### 5.3.1 Confirmatory (M7, E5: cost-aware ranking only)
+### 5.4.1 Unseen projects (RQ5: C9 and C10; E5, cost-aware ranking only)
 
 - **Ranking transfers (C9, confirmed narrowly):** pooled PR-AUC 0.272 when the project was seen vs 0.239 when held out; the seen model ranked better on only 10 of 19 projects, the smallest margin that passes.
 - **The threshold does not (C10, confirmed):** both reach 93.7% catch, but the held-out model needs **47.1%** of the time instead of 22.4%.
 
 E5 evaluated cost-aware ranking, **not** P. That was the gap E7a was designed to fill.
 
-### 5.3.2 Exploratory: P on unseen projects (E7a)
+---
+
+## 5.5 E7: unseen-project and cold-start evaluation (exploratory)
+
+### 5.5.1 P on unseen projects (E7a)
 
 **Set-up** (docs/16, frozen at 5f39a69 before any E7 result).
 - 21 TCP-CI projects with at least one failing job in the window-B test period: 3,469 test jobs, **335 failing**.
@@ -124,7 +216,7 @@ E5 evaluated cost-aware ranking, **not** P. That was the gap E7a was designed to
 
 ---
 
-## 5.4 RQ4 (history part): no history at all (exploratory stress test)
+### 5.5.2 No history at all: E7a-cold and E7b (exploratory stress test)
 
 **Why a stress test.** P's model saw almost no rows without history: in its training data, only **0.05%** of rows (3,556 of 6.9 million, 45 failing) were tests that had never run before. No TCP-CI test job had fewer than 20 earlier builds. So any result here describes behaviour far outside the training data. It is **not evidence of cold-start generalisation**.
 
@@ -158,13 +250,18 @@ Detected bugs: 854 (100%) for every method.
 
 ---
 
-## 5.5 Summary of evidence
+## 5.6 Overall findings and limitations
+
+### 5.6.1 Summary of evidence
 
 | Finding | Kind | Strength |
 |---|---|---|
-| Static impact covers every real Defects4J fault at a median of 95% of test classes | Descriptive | Strong (854 bugs), but E1 was also the analyzer's test bench |
-| Safety layers do not improve on calibrated cost-aware ranking (C4) | Confirmatory | Strong (733 failing jobs; held on dev and held-out) |
+| Static impact covers every real Defects4J fault, at a median of 95% of test classes | Descriptive | Strong (854 bugs), but E1 was also the analyzer's test bench |
+| Static and history signals reach different failures; the combined model beats either rule (RQ1) | **Development set** | Suggestive only: no per-feature-group model; same data that shaped the method |
+| Calibration helps probabilities but they stay unreliable for rare failures; fixed bands collapse to the full suite (RQ2) | **Development set** | Suggestive only; the drift part was not confirmed on held-out data (C2) |
+| Safety layers do not improve on calibrated cost-aware ranking (C4) | Confirmatory | Strong (733 failing jobs, held-out) |
 | Drift that would need the layers was small on held-out data (C2, C3 not confirmed) | Confirmatory | Moderate (two windows) |
+| New code is not a special blind spot (C6) | Confirmatory | Moderate (3.6-point gap, 5-point margin) |
 | Online recalibration doesn't help (C7, C8) | Confirmatory | Strong |
 | Ranking transfers to unseen projects (C9) | Confirmatory | Weak (10 of 19 projects) |
 | Thresholds don't transfer (C10) | Confirmatory | Moderate |
@@ -172,17 +269,46 @@ Detected bugs: 854 (100%) for every method.
 | On unseen projects P matches cost-aware catch at much more time (H4) | Exploratory | Moderate |
 | Without history P always runs the full suite; no improvement over static (H5 degenerate, H6 not supported) | Exploratory stress test | Describes behaviour, not generalisation (0.05% training exposure) |
 
+### 5.6.2 How the development-set findings fared on held-out data
+
+The development set generated the claims; only the held-out results count as tests of them.
+
+| Development-set finding (5.2, 5.3; docs/06) | Held-out outcome (5.4) |
+|---|---|
+| Thresholds tuned on the past miss their target (B4 window B: 79.4% at 0.95) | **Not confirmed** (C2): 95.2% at 0.95 |
+| P stays closer to its target than B4 | **Not confirmed** (C3): P caught less |
+| The layers don't improve the trade-off | **Confirmed** (C4) |
+| A cheap ranking with a stricter target is as safe and cheaper than P | **Not confirmed** (C5): safer but more expensive |
+| The 80/50 rule collapses to the full suite | **Partly**: calibrated yes (97.3% FULL), balanced no (41.4%); C1 not confirmed |
+| New code is not where the misses are | **Confirmed** (C6) |
+| Static and history are complementary (RQ1) | No claim was pre-registered; TCP-CI shows the same pattern descriptively |
+
+So the development set was a good guide to *what doesn't help* (C4, C6, C7, C8). It overstated *the problem* the layers were built for (C2, C3). That's why the RQ1/RQ2 findings are not used to support any claim beyond what the held-out results show.
+
+### 5.6.3 Limitations
+
+- **One ecosystem.** All CI data is open-source Java with Maven or Gradle on Travis CI (RTPTorrent and TCP-CI). Defects4J is also Java. Results may not hold for other languages or for industrial CI.
+- **Development-set results (RQ1, RQ2) are not independent.** They were used to design the method, and RQ1 lacks a per-feature-group model.
+- **Few time windows.** Two rolling-origin windows per dataset; drift may look different over other periods.
+- **E7 reuses seen test windows.** E7a re-uses the TCP-CI window B already reported in M7, so it is exploratory. Its interval comes from only 21 projects.
+- **Cold start is outside the training data.** Only 0.05% of training rows had no history, so E7b describes behaviour far from what the model learned.
+- **E1 is not a fully independent test of the analyzer.** It also served as its test bench, Defects4J changes are minimised, and trigger tests are often written together with the fix.
+- **Unit of success.** A failing job counts as caught if any failing test is selected; catching every failing test is harder (reported separately in the result files).
+- **No live-CI evidence yet.** The commons-csv trial is not reported until its data repair (M12) is closed.
+
 **What we do not claim:**
 - that P is safe, or validated, on unseen or new projects;
 - that P is better than cost-aware ranking;
 - that selective testing is safe in general;
-- anything about P generalising to projects without history.
+- anything about P generalising to projects without history;
+- that the development-set results (RQ1, RQ2) confirm anything by themselves.
 
 ---
 
 ## Open points for review
 
-1. **RQ numbering.** This draft uses the RQs from docs/01 (RQ3, RQ4, RQ5) and adds "RQ-S" for E1, which docs/01 didn't list as an RQ. RQ1 (feature groups) and RQ2 (calibration) were answered on the RTPTorrent dev set (docs/05) and aren't drafted here yet. Should they go in this section, or be cut and renumbered?
+1. **RQ1 is only partly answered.** No per-feature-group model was trained. A development-set ablation (train B4 with static-only, history-only and change-only features on the same E3 windows) would answer it properly. It would be a new exploratory experiment, so it needs your decision; nothing has been run.
+5. **RQ numbering.** The section now follows the agreed structure 5.1–5.6. E1 is not one of docs/01's RQs; the paper's introduction should list it as an evaluation of the static layer.
 2. **Figures.** Planned, not made yet: (a) catch vs time curves on TCP-CI (`e3_curves_tcpci.csv`); (b) E7a per-project catch with intervals; (c) the E6 "ceiling" distribution.
 3. **The live trial.** It will be a separate section once M12 is closed. Until then the paper has no live-CI evidence.
 4. **Title.** docs/08 suggested *"Do safety mechanisms help predictive test selection? A pre-registered evaluation on two CI datasets."* E7 supports keeping that negative framing.
