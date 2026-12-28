@@ -44,3 +44,4 @@ docker compose up --build
 12. [Real repository trial (M11)](docs/12-m11-real-repository-trial.md): real-world fixes, history replay, preflight, export, step-by-step runbook
 13. [Trial data repair (M12)](docs/13-m12-data-repair.md): every run accounted for, the replay bug, correction rules, corrected dataset
 14. [Research audit](docs/14-research-audit.md): independent re-check of the pre-registration, claims C1–C10, Defects4J and the SUBTYPE ablation; findings for the paper and M13
+15. [M13 step 0: reproducibility check](docs/15-m13-reproducibility-check.md): P's training pipeline, data checks, how α is tuned, the unseen-project gap, proposed retrain (for review)
