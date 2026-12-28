@@ -1,6 +1,6 @@
 # M13 step 0: reproducibility check before retraining P's model
 
-Status: **for review. Nothing has been trained, and no code, result or live policy has changed.**
+Status: **retraining approved and done (§7): both reproduction checks passed.** No original result and no live policy has changed.
 
 This note answers five questions before we retrain anything:
 
@@ -136,3 +136,26 @@ If level 1 or 2 doesn't match, I stop and report the difference. I won't adjust 
 Estimated time: about 1–2 hours of compute (loading 12.2 M rows, 2 folds × training + 3 novelty settings × 47 α values on validation), plus a similar time for level 2.
 
 **Not part of this step:** changing the live `SelectionPolicy`, M13 implementation, and computing the 39 features inside the platform (a later M13 risk: the live features must match `evaluate.features` exactly).
+
+## 7. Outcome (2026-12-28)
+
+Approved by you on 2026-12-28, with option (b) for G4: a new exploratory pre-registration, drafted in docs/16.
+
+| Step | What was done | Result |
+|---|---|---|
+| 1. Versions | `research/requirements-lock.txt` from the `.venv` that produced M7. Every package's install time is before the results commit | Pinned (closes G2) |
+| 2. Script | `experiments/train_p_model.py` + 6 tests (commit a537b61). The original functions are reused unchanged. On synthetic data its tuned settings are identical to `e3_policies.run_fold` | Tests pass |
+| 3. Training | TCP-CI, seed 0, `neg_rate 0.2`. Fold B's test rows were dropped per project before labels, features or durations were read. Fold A: 4,409,988 train / 2,480,251 validation rows; fold B: 6,890,872 / 2,606,691. 47.6 min | Done |
+| 4. Artifact | `research/models/p-tcpci-v1/`: `model_foldA.joblib`, `model_foldB.joblib` (classifier + isotonic calibrator), `manifest.json` (input SHA-256s, equal to §2; commit, versions, seed, windows, 39 feature names, all tuned settings, model-file SHA-256s), `README.md` | Saved; new folder, nothing overwritten |
+| 5. Level 1 | 36 tuned settings (60 numbers: α and novelty for P and its 3 variants, and the B4 and B4_cost_aware thresholds, per fold and target) and the validation failing-job counts (460 / 398), against `e3_summary_tcpci.json` | **All 60 numbers equal with no tolerance; counts equal** |
+| 6. Level 2 | `e3_policies` re-run on TCP-CI into `research/results/repro-2026-12/` (70.8 min), compared with `audit/compare_results.py` | **All 7 files byte-for-byte identical** (3,268 CSV cells); claims recomputed from the re-run E3 files plus the unchanged E4/E5/E1 files: **6 of 10, every verdict as stored** |
+
+Live candidate: `model_foldB.joblib` with P at target 0.95, α = 0.050119, novelty rule off.
+
+**Deviations from §6:**
+
+- The first training start failed at once because `/usr/bin/time` isn't installed (exit 127, nothing ran). It was restarted without it, with otherwise identical arguments.
+- Level 3 (the RTPTorrent dev re-run) was optional and wasn't run. E4 and E5 weren't re-run either: they don't use P's model.
+- The fold windows are placed using every build's order number, including test-window builds, exactly as the original did. Nothing else from those rows (labels, features, durations) was read.
+
+**Still true after this step:** the retrain reproduces the M7 evidence and adds no new evidence. P is still not shown to be better than cost-aware ranking (C4), and still not evaluated on unseen projects (docs/16, not started). The live `SelectionPolicy` is unchanged and selective execution is still off.

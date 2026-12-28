@@ -1,0 +1,234 @@
+{
+  "name": "p-tcpci-v1",
+  "purpose": "model behind policy P, retrained from the M7 confirmatory TCP-CI run",
+  "live_candidate": {
+    "fold": "B",
+    "target": 0.95,
+    "alpha": 0.050119,
+    "novelty_full": null
+  },
+  "data": {
+    "path": "/tmp/claude-0/s/806408761483/scratchpad/datasets/tp/processed/tcpci",
+    "sha256": {
+      "changes.parquet": "64e68cfb8a98d7f805b083817dc5ef7488c4275fcd38e5d46c0bb5f94ad4a304",
+      "test_runs.parquet": "d848550d9c247c7f2687e02e3a31603d26e6af6c64a01a32039b33c009fb8307",
+      "pairs.parquet/*": "974cf51e19893979949b2b430e1434e480e0765441e6965776fd896276cbacc1"
+    }
+  },
+  "settings": {
+    "seed": 0,
+    "neg_rate": 0.2,
+    "windows": {
+      "A": "train 0-40%, val 40-60% of each project's builds",
+      "B": "train 0-60%, val 60-80% of each project's builds"
+    },
+    "test_rows_loaded": false
+  },
+  "git_commit": "a537b61ec7d500a9b1d857bb39740593c21bf940",
+  "reproduces": {
+    "file": "research/results/e3_summary_tcpci.json",
+    "settings_checked": 36,
+    "differences": 0
+  },
+  "created_at": "2026-12-28T13:35:52+00:00",
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "joblib": "1.6.0"
+  },
+  "feature_names": [
+    "static_reachable",
+    "static_distance",
+    "via_subtype",
+    "hist_runs",
+    "hist_failures",
+    "hist_failure_rate",
+    "hist_recent_failures",
+    "hist_last_failure_age",
+    "hist_mean_duration_s",
+    "chg_files_changed",
+    "chg_java_main_files",
+    "chg_java_test_files",
+    "chg_lines_added",
+    "chg_lines_deleted",
+    "chg_changed_types",
+    "chg_new_types",
+    "chg_new_methods",
+    "chg_unreached_changed_types",
+    "chg_impacted_tests",
+    "chg_test_classes",
+    "chg_impacted_share",
+    "cat_METHOD_BODY",
+    "cat_METHOD_SIGNATURE",
+    "cat_METHOD_ADDED",
+    "cat_METHOD_REMOVED",
+    "cat_FIELD_ADDED",
+    "cat_FIELD_CHANGED",
+    "cat_CLASS_ADDED",
+    "cat_CLASS_REMOVED",
+    "cat_CLASS_HEADER",
+    "cat_TEST_CODE",
+    "cat_COSMETIC_ONLY",
+    "cat_BUILD_FILE",
+    "cat_CI_CONFIG",
+    "cat_MAIN_RESOURCE",
+    "cat_TEST_RESOURCE",
+    "cat_DOCUMENTATION",
+    "cat_OTHER_FILE",
+    "cat_API_ENDPOINT"
+  ],
+  "folds": {
+    "A": {
+      "tuned": {
+        "B4_ml@0.9": {
+          "threshold": 0.004128354287858885
+        },
+        "B4_cost_aware@0.9": {
+          "threshold": 0.0002150886776065882
+        },
+        "P@0.9": {
+          "alpha": 0.158489,
+          "novelty_full": null
+        },
+        "P_cost_aware@0.9": {
+          "alpha": 0.125893,
+          "novelty_full": 1.0
+        },
+        "P_no_layer3@0.9": {
+          "alpha": 0.1,
+          "novelty_full": null
+        },
+        "P_no_layer0@0.9": {
+          "alpha": 0.1,
+          "novelty_full": 1.0
+        },
+        "B4_ml@0.95": {
+          "threshold": 0.0006036030458738315
+        },
+        "B4_cost_aware@0.95": {
+          "threshold": 8.913885096117876e-05
+        },
+        "P@0.95": {
+          "alpha": 0.079433,
+          "novelty_full": null
+        },
+        "P_cost_aware@0.95": {
+          "alpha": 0.063096,
+          "novelty_full": 1.0
+        },
+        "P_no_layer3@0.95": {
+          "alpha": 0.039811,
+          "novelty_full": null
+        },
+        "P_no_layer0@0.95": {
+          "alpha": 0.039811,
+          "novelty_full": null
+        },
+        "B4_ml@0.99": {
+          "threshold": 1.331632542658016e-05
+        },
+        "B4_cost_aware@0.99": {
+          "threshold": 9.825618711731716e-07
+        },
+        "P@0.99": {
+          "alpha": 0.012589,
+          "novelty_full": null
+        },
+        "P_cost_aware@0.99": {
+          "alpha": 0.003162,
+          "novelty_full": null
+        },
+        "P_no_layer3@0.99": {
+          "alpha": 0.005012,
+          "novelty_full": null
+        },
+        "P_no_layer0@0.99": {
+          "alpha": 0.012589,
+          "novelty_full": null
+        }
+      },
+      "train_rows": 4409988,
+      "val_rows": 2480251,
+      "val_failing_jobs": 460
+    },
+    "B": {
+      "tuned": {
+        "B4_ml@0.9": {
+          "threshold": 0.0026779007870415725
+        },
+        "B4_cost_aware@0.9": {
+          "threshold": 0.00026369253789115154
+        },
+        "P@0.9": {
+          "alpha": 0.079433,
+          "novelty_full": null
+        },
+        "P_cost_aware@0.9": {
+          "alpha": 0.063096,
+          "novelty_full": null
+        },
+        "P_no_layer3@0.9": {
+          "alpha": 0.050119,
+          "novelty_full": null
+        },
+        "P_no_layer0@0.9": {
+          "alpha": 0.050119,
+          "novelty_full": null
+        },
+        "B4_ml@0.95": {
+          "threshold": 0.0005940166324657091
+        },
+        "B4_cost_aware@0.95": {
+          "threshold": 0.00011757716367733276
+        },
+        "P@0.95": {
+          "alpha": 0.050119,
+          "novelty_full": null
+        },
+        "P_cost_aware@0.95": {
+          "alpha": 0.031623,
+          "novelty_full": 1.0
+        },
+        "P_no_layer3@0.95": {
+          "alpha": 0.025119,
+          "novelty_full": null
+        },
+        "P_no_layer0@0.95": {
+          "alpha": 0.025119,
+          "novelty_full": null
+        },
+        "B4_ml@0.99": {
+          "threshold": 0.00019727756954034326
+        },
+        "B4_cost_aware@0.99": {
+          "threshold": 2.1551705048338784e-05
+        },
+        "P@0.99": {
+          "alpha": 0.005012,
+          "novelty_full": null
+        },
+        "P_cost_aware@0.99": {
+          "alpha": 0.003162,
+          "novelty_full": null
+        },
+        "P_no_layer3@0.99": {
+          "alpha": 0.001259,
+          "novelty_full": null
+        },
+        "P_no_layer0@0.99": {
+          "alpha": 0.002512,
+          "novelty_full": null
+        }
+      },
+      "train_rows": 6890872,
+      "val_rows": 2606691,
+      "val_failing_jobs": 398
+    }
+  },
+  "files_sha256": {
+    "model_foldA.joblib": "e7d4cf0fa7fcdcee656c67e03c4e565adab998bbd76f1f72308f3b0b982abc8d",
+    "model_foldB.joblib": "7ddb7823a7c76c2f00e81e2a9a8632d62675d1cdde45df742bfc500b28dc90f2"
+  }
+}
