@@ -1,6 +1,6 @@
 # Pre-registration E7 (exploratory): policy P on projects its model has never seen
 
-Status: **DRAFT 2, for review. No E7 analysis has been run.** Once approved, this file is frozen by a commit before any E7 code computes a result. After that, changes are only added as dated deviations in §9, never by editing the plan.
+Status: **DRAFT 3 (final candidate), for review. No E7 analysis has been run.** Once approved, this file is frozen by a commit before any E7 code computes a result. After that, changes are only added as dated deviations in §9, never by editing the plan.
 
 **Changes from draft 1 (2026-12-28), made at your request before freezing:**
 - §2.1: what "unseen" means, which target-project data may be used, and how short history is handled.
@@ -13,7 +13,13 @@ Status: **DRAFT 2, for review. No E7 analysis has been run.** Once approved, thi
 - §3.2: the E1 re-run is kept separate, and differences are reported bug by bug.
 - §2.4 (new): a sensitivity analysis linking E7a and E7b.
 
+**Changes from draft 2, at your request:**
+- §3.5 (new): explicit comparison of full suite, static selection and cold-start P on fully covered bugs, detected bugs and share of test classes selected, with a rule fixed now for what counts as a meaningful improvement over static selection (H6).
+- E7b is called an **exploratory stress test** throughout, and the 0.05% exposure limitation is now stated at the top (§0) as well as in §3.3 and §6.
+
 ## 0. Status and separation of evidence
+
+> **Main limitation of E7b, read first.** The model saw the cold-start pattern (a test with no earlier runs) in only **0.05% of its training rows** (3,556 of 6,890,872; 45 failures), and only 14 of 10,391 training jobs consisted entirely of such tests. E7b is therefore an **exploratory stress test** of the model far outside the data it learned from. **It is not proof that P generalises to cold-start projects**, whatever the result.
 
 - **Exploratory.** E5 (docs/08) tested only the cost-aware threshold on unseen projects, never P (docs/15, G4). E7a re-uses TCP-CI test windows whose results we have already seen (E3, E5). The rules below are fixed before E7 runs, but the data isn't new to us. E7b uses unseen data, but tests a cold-start version of P (§3.3), not P as frozen.
 - **Three kinds of evidence, kept apart in every table and in the paper:**
@@ -25,7 +31,7 @@ Status: **DRAFT 2, for review. No E7 analysis has been run.** Once approved, thi
 
 ## 1. Questions and hypotheses
 
-Primary hypotheses (the only ones with pass/fail rules): **H1, H2, H5.** All others are descriptive.
+Primary hypotheses (the only ones with pass/fail rules): **H1, H2, H5, H6.** All others are descriptive.
 
 | ID | Question | Supported if (fixed now) |
 |---|---|---|
@@ -34,7 +40,7 @@ Primary hypotheses (the only ones with pass/fail rules): **H1, H2, H5.** All oth
 | H3 (E7a cost) | How much more test time does not having seen the project cost? | Descriptive: paired difference P-LOPO − P-seen, with 95% interval |
 | H4 (E7a vs cost-aware) | How does P-LOPO compare with B4_cost_aware-LOPO? | Descriptive, no direction claimed. "Comparable" only if \|catch diff\| ≤ 0.02 **and** \|time diff\| ≤ 0.05, both point estimates |
 | **H5** (E7b safety) | Does cold-start P cover the bug-revealing tests of real bugs? | Share of bugs **fully covered** (§3.4) ≥ **0.95**, **and** the lower end of its exact 95% interval ≥ **0.90** |
-| H6 (E7b cost) | How much of the suite does cold-start P select? | Descriptive: median class share, and paired comparison with static selection (B2) |
+| **H6** (E7b improvement over static) | Does cold-start P do meaningfully better than static selection? | Both conditions of §3.5 hold: lower class share by a clear margin **without** losing fully covered bugs |
 
 The thresholds sit below the 0.95 target to allow for expected transfer loss. They were chosen with E5's B4_cost_aware LOPO result in view (catch 0.937), which is a further reason this is exploratory.
 
@@ -87,7 +93,7 @@ For held-out project q:
 
 It shows, on real CI outcomes, what cold start costs. E7b can't show that, because Defects4J has no CI outcomes.
 
-## 3. E7b: Defects4J (real bugs, projects never seen)
+## 3. E7b: Defects4J, an exploratory stress test (real bugs, projects never seen)
 
 ### 3.1 Data and leakage
 
@@ -158,6 +164,37 @@ Both definitions use Defects4J's **trigger tests** (tests that fail on the buggy
 
 Bugs whose analysis failed (status ≠ ok in the re-run) are excluded from both and counted in a separate row. If P-cold can't run on a bug (for example, the run-stopping missing-field case), that bug is counted as an analysis failure and reported too; it is never silently dropped.
 
+### 3.5 Comparison: full suite vs static selection vs cold-start P
+
+All three approaches are evaluated on **the same bugs** (those with a successful analysis in the E1 re-run) and reported in one table, pooled and per project:
+
+| Approach | Fully covered bugs | Detected bugs | Test classes selected |
+|---|---|---|---|
+| B1 full suite | n and % (exact 95% CI) | n and % (exact 95% CI) | 100% by definition |
+| B2 static (analyzer's impacted classes, E1 re-run) | n and % (exact 95% CI) | n and % (exact 95% CI) | per-bug share: median, IQR, mean |
+| P-cold | n and % (exact 95% CI) | n and % (exact 95% CI) | per-bug share: median, IQR, mean |
+| P-frozen (reference) | same | same | same |
+
+"Fully covered" and "detected" stay separate columns, as defined in §3.4. They are never combined into one score.
+
+Full suite is the reference point. It fully covers and detects every analysed bug, at the cost of every test class. Static selection reached 100% fully covered in the original E1 run with a median of 95% of classes selected. So the open question is whether P-cold **saves test classes compared with static selection without losing bugs**, not whether it catches bugs at all.
+
+**H6, decision rule fixed now.** Cold-start P is a *meaningful improvement over static selection* only if both hold:
+
+1. **Cost:** the median per-bug difference in class share (P-cold − B2) is ≤ **−0.10** (at least 10 percentage points fewer classes), the upper end of its 95% bootstrap interval is below 0, and the Wilcoxon signed-rank test gives p < 0.05;
+2. **No safety loss:** P-cold's fully covered share is no more than **0.02** below B2's (point estimate), **and** the bugs fully covered by B2 but not by P-cold are at most **1%** of analysed bugs.
+
+Outcomes are described in these terms only:
+
+| Result | Description |
+|---|---|
+| Both hold | "Cold-start P selected fewer test classes than static selection without losing fully covered bugs (exploratory stress test)" |
+| Cost holds, safety fails | "a trade-off: fewer classes but more missed bugs", not an improvement |
+| Safety holds, cost fails | "no meaningful improvement over static selection" |
+| Both fail | "worse than static selection on this test" |
+
+Detected bugs are reported next to these results but don't decide H6. Every outcome carries the §0 limitation.
+
 ## 4. Statistical plan
 
 **Units.**
@@ -192,7 +229,7 @@ Bugs whose analysis failed (status ≠ ok in the re-run) are excluded from both 
 - E7a projects with fewer than 10 failing test-window jobs are listed individually with their counts and exact intervals, marked "too few failing jobs to judge alone". They are **included in pooled, macro and cluster-bootstrap estimates**, **excluded from H2**, and also summarised as one combined group.
 - E7b projects with fewer than 5 bugs: same treatment (listed, included in pooled values, not tested separately).
 
-**Multiplicity.** Only H1, H2 and H5 have decision rules. Everything else is descriptive, and no p-value outside them is used to claim an effect.
+**Multiplicity.** Only H1, H2, H5 and H6 have decision rules. Everything else is descriptive, and no p-value outside them is used to claim an effect.
 
 ## 5. Fixed in advance (things that could otherwise drift)
 
@@ -206,7 +243,8 @@ Bugs whose analysis failed (status ≠ ok in the re-run) are excluded from both 
 ## 6. How results will be described
 
 - "P stayed within its safety target on unseen TCP-CI projects (exploratory)" **only if H1 and H2 are both supported**. Otherwise the paper says P is **not** shown to be safe on unseen projects. The live default then stays full suite or shadow mode.
-- "Cold-start P fully covered the trigger tests of ≥ 95% of Defects4J bugs" only if H5 is supported. Any statement carries the §3.3 caveat (weak model support for the cold-start encoding, minimized single-bug changes).
+- "Cold-start P fully covered the trigger tests of ≥ 95% of Defects4J bugs" only if H5 is supported. Improvement over static selection is described only by the H6 wording in §3.5.
+- Every E7b statement is described as an **exploratory stress test**, and carries the §0 limitation: 0.05% training exposure to the cold-start pattern, and minimized single-bug changes. E7b is never presented as proof of cold-start generalisation.
 - H4 is never worded as P being better than cost-aware ranking.
 - E7a results never replace or merge with the M7 confirmatory numbers. E7 results are never described as confirmatory.
 
