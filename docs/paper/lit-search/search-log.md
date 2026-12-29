@@ -83,3 +83,14 @@ All nine have an OpenAlex abstract. Five of them (#75, #150, #214, #357, #369) n
 ## X2 expansion, batch B (2026-12-29; evidence only, no author decisions recorded)
 
 Batch B = #164, 165, 169, 170, 172, 177, 179, 181, 185, 186, 187, 188, 190, 191, 193, 196, 197, 203, 204, 209, 221, 222, 224, 226, 228. #197 and #203 have no abstract in OpenAlex or Crossref. Flagged for the author: #185 (abstract describes ML defect prediction driving test prioritisation in a Jenkins CI pipeline, evaluated over 12 releases: a probable wrong exclusion); #196 (change-level risk score driving test scope, no reported results); possible overlap of theses #162 (Y. Li) with #157, #177 and of #191 (X. Dang) with #163 (same authors, same topic).
+- Batch B author decisions recorded (2026-12-29): **#185 and #196 include** (first pass X2); #188 and #179 exclude **X3**; the other 21 exclude X2 (#164, #177, #186, #191, #204 and #203 under C1; #197 and #203 on title and venue only, abstract unavailable). Only these 25 rows changed; integrity checks passed.
+- Status: random sample unchanged at 33 / 33 (31 agree, 2 wrongly excluded: #189, #492). **Targeted expansion: 51 / 111 verified, 49 confirmed, 2 wrongly excluded (#185, #196).** These two are reported under the expansion, not the random audit.
+
+### Possible related or duplicate publications (for later deduplication assessment)
+
+Not removed from any count. The relationship is to be established (e.g. from the theses' publication lists) before PRISMA counts are finalised.
+
+| Group | Records | Basis |
+|---|---|---|
+| D1 | #191 (thesis, X. Dang) and #163 (TSE 2024, X. Dang) | same author, same topic (test-input prioritisation for ML classifiers) |
+| D2 | #162 (thesis, Y. Li) with #157 (EMSE 2024) and #177 (PACMSE 2025) | same author, same line of work (DNN test-input prioritisation) |
