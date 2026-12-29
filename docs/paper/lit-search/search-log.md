@@ -10,3 +10,28 @@ Protocol frozen at commit 37e6352 before any record was retrieved.
 - merged and de-duplicated: **516** studies (74 without an abstract in OpenAlex)
 
 Paging: page-number paging (cursor paging needs an API key; protocol §9, deviation 2). Each string's unique records equal OpenAlex's reported count.
+
+## First-pass screening 2026-12-29 (AI-assisted, not yet verified)
+
+Screener: Claude, on title, type, venue and abstract (74 records have no abstract; these were judged on title and venue, and are marked U when unclear). Decisions: `screening.csv`; written by `research/litsearch/screen.py`.
+
+| Stage | Count |
+|---|---|
+| Records screened | 516 |
+| Include (first pass) | 124 |
+| Uncertain (U) | 67 |
+| Exclude | 325: X1 162, X2 129, X3 10, X4 23, X5 1, X6 0 |
+| For human check (`verification.md`) | 224 = 124 includes + 67 U + 33 sampled excludes (10%, seed 0) |
+
+Notes for the author's check:
+- Rule applied consistently: data, software and replication-package records are **X4** (not a paper), and theses are **U** until we know whether a paper version exists (protocol X4). The X4 records that point to a relevant paper are marked "find the paper" for snowballing.
+- **Records close to our own work (important for the novelty wording).** These must be followed to their papers and read in full before related work is drafted:
+  - 508 Yavas, *Auditing Green Builds* (2026, figshare package): selective test-selection replay, completion-audit confidence bounds and release gates on **25 TCP-CI project histories**;
+  - 239 and 321 Wang (2026, Zenodo packages): a frozen, auditable evaluation protocol for budgeted CI test selection with a pre-outcome-locked holdout; evaluation bias under partial feedback;
+  - 213 Nasir (2026, arXiv): leakage-safe, cost-aware RTS with a pre-registered, budget-binding evaluation;
+  - 373 Altınışık (2026, *Mathematics*): leakage-safe CI prioritisation with class-conditional conformal calibration;
+  - 514 Özyaşlıol (2026, Zenodo) and 513 El-Ouridi (2026, Zenodo): frozen-protocol and leakage-controlled TCP studies (513 uses TCP-CI);
+  - 487 Johnson (2026, AITest): cross-project cold-start TCP;
+  - 497 Huang (2026, Zenodo): reproduction of learning-based CI TCP benchmarks;
+  - 380 Ndlovu (Zenodo): leakage-audited CI TCP benchmark (OpenAlex year 2016 is wrong).
+- Consequence, before any check: the paper must **not** claim to be the first pre-registered, leakage-controlled or safety-gated evaluation of predictive test selection, or the first to use TCP-CI for this. The claim has to be what these do not do, decided after reading them.
