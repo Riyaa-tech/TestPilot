@@ -2,9 +2,9 @@
 
 An intelligent regression testing and test optimization platform (final-year B.Tech CSE capstone + research paper).
 
-TestPilot watches GitHub pushes, works out which tests a change can affect, and tells GitHub Actions to run only those, falling back to the full test suite whenever it isn't confident enough.
+TestPilot watches GitHub pushes, works out which tests a change can affect, and records which tests a selector *would* have run next to what really failed (shadow mode). **Today it always tells GitHub Actions to run the full test suite.** Selective execution is not switched on: our evaluation did not show that the selection policy is safe enough (docs/17, docs/paper/claims-review.md).
 
-**Current stage:** Milestone 12 in progress: repairing the first live trial's data (docs/13). Next: research audit, then the live selector (M13).
+**Current stage:** paper. The results section is drafted with its scope frozen, and a results-and-claims review is done (docs/paper/claims-review.md). Waiting on the trial data repair (M12) before any further live trial.
 
 ## Quick start
 
@@ -48,3 +48,4 @@ docker compose up --build
 16. [Pre-registration E7, exploratory, FROZEN](docs/16-preregistration-e7-unseen-projects.md): P on projects its model never saw (TCP-CI leave-one-out, Defects4J cold-start stress test)
 17. [E7 results (exploratory)](docs/17-e7-results.md): P not shown safe on unseen projects (H1, H2 not supported); cold-start P falls back to the full suite; H6 (improvement over static selection on Defects4J) not supported
 18. [Paper draft: results section](docs/paper/05-results.md) (draft 2, scope frozen, figures 1–3): E1, RQ1 partial and RQ2 (development set), M7 confirmatory, E7 exploratory, kept apart
+19. [Results-and-claims review](docs/paper/claims-review.md): every RQ, hypothesis and contribution checked against the evidence; proposed reframing (Decision 7)

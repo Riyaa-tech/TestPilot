@@ -1,5 +1,7 @@
 # TestPilot — Project Evaluation Report (Milestone 1, v1.0)
 
+> **Note added 2026-12-29:** this is the original planning report and is kept as written. The evidence now contradicts hypotheses H3 and H4 below, and several planned contributions were not carried out. See the results-and-claims review: [docs/paper/claims-review.md](paper/claims-review.md).
+
 **Project:** TestPilot — An Intelligent Regression Testing and Test Optimization Platform
 **Type:** Final-year B.Tech CSE capstone (software system + research paper)
 **Date:** 17 December 2026
