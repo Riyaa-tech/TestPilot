@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.8"]
+figures = ["matplotlib>=3.9"]  # paper figures only; not part of the experiment lock
 
 [project.scripts]
 tp-data = "testpilot_research.cli:main"
