@@ -57,3 +57,10 @@ Notes for the author's check:
 ## Note on reporting agreement
 
 The agreement figures printed by `verify.py` are **interim**. They must not be reported as screening reliability until verification is complete. The final report states the procedure: a 10% random sample of excludes (seed 0); after a wrong exclusion was found in it (#492, X2), the check expanded to all X2 excludes; and every include and U was checked by the author. Agreement for the sampled excludes and for the expanded set are reported separately, because the expanded set was not a random sample.
+
+## Author verification, batch 1c (2026-12-29)
+
+- Author decisions recorded for 19 records: #1, #12, #54, #55, #74, #76, #100, #106, #194, #207, #300, #306, #315 exclude X1; #424 exclude X4 (dataset; Westermo papers are snowballing candidates only); #151, #230, #491 exclude X2; **#189 include** (first pass X2; methodological relevance to be assessed at full-text extraction); #331 exclude X2 (Crossref abstract only; full text unavailable).
+- Second wrong exclusion in the random sample: #189 (X2). The recheck rule is already applied to X2.
+- **Tool fix:** `verify.py` had counted every checked first-pass exclude as "sampled", which mixed the random sample with the expansion. It now rebuilds the seed-0 sample (the same draw as `screen.py`, confirmed identical to the original 33) and reports the random sample and the expansion separately. No decision was changed by the fix.
+- Status: 28 of 335 verified; random sample 24 of 33; expansion 1 of 111; includes and U 3 of 191.

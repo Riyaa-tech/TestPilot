@@ -1,6 +1,8 @@
 """Human verification of the first-pass screening (protocol.md §5 steps 3-4).
 
     python3 research/litsearch/verify.py --dir docs/paper/lit-search            # progress
+
+(run from the repository root; imports check_sample from screen.py next to it)
     python3 research/litsearch/verify.py --dir docs/paper/lit-search --expand   # recheck rule
     python3 research/litsearch/verify.py --dir docs/paper/lit-search --freeze   # final file
 
@@ -23,6 +25,8 @@ import csv
 from collections import Counter
 from pathlib import Path
 
+from screen import check_sample  # same seed-0 draw as the first pass
+
 CODES = {"X1", "X2", "X3", "X4", "X5", "X6"}
 
 
@@ -42,14 +46,28 @@ def status(rows: list[dict]) -> dict:
     done = [r for r in check if not problems(r)]
     bad = [(r["openalex_id"], problems(r)) for r in check
            if problems(r) and problems(r) != "not verified"]
-    sampled_ex = [r for r in done if r["decision"] == "exclude"]
-    missed = [r for r in sampled_ex if r["author_decision"] == "include"]
+    sample = check_sample([r["openalex_id"] for r in rows if r["decision"] == "exclude"])
+    in_sample = [r for r in rows if r["openalex_id"] in sample]
+    s_done = [r for r in done if r["openalex_id"] in sample]
+    expanded = [r for r in check if r["decision"] == "exclude" and r["openalex_id"] not in sample]
+    e_done = [r for r in done if r in expanded]
+    missed = [r for r in s_done if r["author_decision"] == "include"]
     triggered = sorted({r["code"] for r in missed})
     pending = [r for r in rows if r["code"] in triggered and r["in_check"] != "yes"]
-    agree = Counter((r["decision"], r["author_decision"]) for r in done)
+
+    def agree(part: list[dict]) -> dict:
+        return dict(Counter((r["decision"], r["author_decision"]) for r in part))
+
+    first_pass_in = [r for r in done if r["decision"] != "exclude"]
     return {"to_check": len(check), "verified": len(done), "invalid": bad,
-            "agreement": dict(agree), "sampled_excludes_checked": len(sampled_ex),
-            "wrongly_excluded_in_sample": [r["openalex_id"] for r in missed],
+            "agreement_all_verified (interim)": agree(done),
+            "includes_and_U: verified / total":
+                f"{len(first_pass_in)} / {sum(r['decision'] != 'exclude' for r in check)}",
+            "random_sample (seed 0): verified / size": f"{len(s_done)} / {len(in_sample)}",
+            "random_sample agreement": agree(s_done),
+            "wrongly_excluded_in_random_sample": [r["openalex_id"] for r in missed],
+            "expansion (recheck rule): verified / size": f"{len(e_done)} / {len(expanded)}",
+            "expansion agreement": agree(e_done),
             "codes_to_recheck": triggered, "recheck_rows_not_yet_marked": len(pending)}
 
 
