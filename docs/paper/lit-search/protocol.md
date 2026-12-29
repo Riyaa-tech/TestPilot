@@ -114,3 +114,11 @@ Code: `research/litsearch/search.py`. It only fetches and merges records; it mak
 
 1. **IEEE Xplore, ACM DL and Scopus are not reachable from this environment** (planned in docs/01). OpenAlex is the primary source instead. It covers the same publishers' DOIs, but its abstract coverage is incomplete and its search is not identical to theirs. **Mitigation:** the author can run the same strings (`strings-for-databases.md`) through institutional access and export the results. The exports are then merged and screened under this same protocol. The paper must name the sources actually searched.
 2. **Paging method (2026-12-29, during retrieval).** OpenAlex now requires an API key for *cursor* paging; it offered to register one with the user's email, which we did not do without the user's consent. Retrieval uses OpenAlex's documented *page-number* paging instead, sorted by publication date, and checks that the unique records equal the reported count (S1 384, S2 158, S3 15: all complete). Strings, sources and criteria are unchanged.
+
+### Clarifications made during verification (2026-12-29, by the author, after first-pass screening)
+
+These sharpen I1 for borderline groups. They were decided after reading first-pass results, so the paper reports them as post-hoc clarifications of the scope, not as part of the frozen protocol.
+
+- **C1. Neural-network test-input prioritisation or selection is excluded (X2).** Such studies choose data inputs to label or to evaluate a model, not regression tests of a program after a code change.
+- **C2. Simulation-scenario selection (e.g. self-driving cars) is included only when** scenarios are selected or prioritised for regression testing across software versions or code changes. General scenario selection is excluded (X2), even when it uses machine learning. Applies to records #114, #131, #294, #327 (a data package, therefore X4, and its paper is traced separately) and #331.
+- **Recheck rule triggered.** Sampled exclude #492 (first pass X2) was judged relevant by the author, so all 129 X2 excludes are checked by the author (protocol §5 step 3). No X2 exclusion stands on the first pass alone.

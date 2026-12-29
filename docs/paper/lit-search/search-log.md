@@ -40,3 +40,10 @@ Notes for the author's check:
 
 - **Screening is not verified yet.** Snowballing, extraction and related-work drafting wait until the author has checked all 224 records in `verification.md`, resolved every U, applied the recheck rule, and frozen the result with `verify.py --freeze` (protocol §5 steps 3–4). Columns `author_decision`, `author_code` and `author_note` were added to `screening.csv` for this, so the first-pass decisions stay unchanged and agreement can be reported.
 - **Coverage limitation: the search covers OpenAlex only.** IEEE Xplore, ACM Digital Library and Scopus were planned but are not reachable from this environment (Deviation 1). OpenAlex indexes most IEEE and ACM DOIs, but its search engine and abstract coverage differ (74 of 516 records have no abstract), so relevant studies may be missing. The paper must name OpenAlex as the only database searched, state this as a threat to validity, and must not describe the review as covering IEEE Xplore, ACM DL or Scopus. If the author exports results for the strings in `strings-for-databases.md` from those databases, the exports are merged and screened under the same protocol, and this note is updated.
+
+## Author verification, batch 1 (2026-12-29)
+
+- Decisions recorded by the author: #492 include (first pass X2 was wrong); #137, #152, #261, #336 exclude X2 (clarification C1); #327 exclude X4 (clarification C2; trace its paper).
+- 6 verified so far; agreement 5 of 6; 1 wrongly excluded in the sample (#492, code X2).
+- **Recheck rule applied** (`verify.py --expand`): the check list grew from 224 to **335** records (all 129 X2 excludes). First-pass columns are unchanged (checked against the previous commit).
+- Clarifications C1 and C2 are recorded in protocol §9.

@@ -61,7 +61,8 @@ def main(argv: list[str] | None = None) -> None:
            "<h1>Screening verification: reading aid</h1><p>Record decisions in "
            "<code>screening.csv</code> (see <code>verification.md</code>). #N is the row in "
            "records.csv. Not committed: abstracts are publisher text.</p>"]
-    groups = (("Exclude sample (seed 0): check first", "exclude"),
+    groups = (("Excludes to check (10% sample, seed 0, plus any recheck-rule expansion)",
+               "exclude"),
               ("Uncertain", "uncertain"), ("Includes", "include"))
     for title, d in groups:
         part = [r for r in rows if r["decision"] == d]
@@ -72,11 +73,14 @@ def main(argv: list[str] | None = None) -> None:
                     else f"https://openalex.org/{r['openalex_id']}")
             text = ab.get(r["openalex_id"], "")
             code = f" {r['code']}" if r["code"] else ""
+            auth = (f'<div class="d">Author ({e(r["verified_by"])}): {e(r["author_decision"])} '
+                    f'{e(r["author_code"])}: {e(r["author_note"])}</div>'
+                    if r["verified_by"] else '<div class="m">Author: not yet checked</div>')
             out.append(
                 f'<div class="r"><a href="{e(link)}">{e(r["title"])}</a>'
                 f'<div class="m">#{pos[r["openalex_id"]]} · {e(m["year"])} · {e(m["type"])} · '
                 f'{e(m["venue"])} · {e(m["first_author"])} · {r["openalex_id"]}</div>'
-                f'<div class="d">First pass: {d}{code}: {e(r["reason"])}</div>'
+                f'<div class="d">First pass: {d}{code}: {e(r["reason"])}</div>{auth}'
                 f'<div>{e(text) if text else "<span class=no>No abstract: open the link.</span>"}'
                 "</div></div>")
     (a.dir / "local").mkdir(exist_ok=True)
