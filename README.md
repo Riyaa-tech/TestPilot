@@ -49,3 +49,5 @@ docker compose up --build
 17. [E7 results (exploratory)](docs/17-e7-results.md): P not shown safe on unseen projects (H1, H2 not supported); cold-start P falls back to the full suite; H6 (improvement over static selection on Defects4J) not supported
 18. [Paper draft: results section](docs/paper/05-results.md) (draft 2, scope frozen, figures 1–3): E1, RQ1 partial and RQ2 (development set), M7 confirmatory, E7 exploratory, kept apart
 19. [Results-and-claims review](docs/paper/claims-review.md): every RQ, hypothesis and contribution checked against the evidence; proposed reframing (Decision 7)
+20. [Paper plan and Decision 7](docs/paper/00-paper-plan.md): reframed title, scope of the pre-registration, order of work
+21. [Literature search protocol](docs/paper/lit-search/protocol.md): frozen before any record was retrieved
