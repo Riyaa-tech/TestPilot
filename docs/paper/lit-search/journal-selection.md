@@ -1,6 +1,6 @@
 # Recommended 15 journal papers for the main literature review (for author approval)
 
-> **Status: RECOMMENDATION, NOT FINAL.** Prepared 2026-12-29. Nothing here is final until the author approves it. `screening.csv`, `protocol.md` and all audit records are unchanged. This document builds on `journal-shortlist.md`; it does not replace it.
+> **Status: RECOMMENDATION, NOT FINAL.** Prepared 2026-12-29. Nothing here is final until the author approves it. `screening.csv` and all audit records are unchanged. `protocol.md` has only the dated Deviation 3 addendum appended (2026-12-29); its frozen text is intact. This document builds on `journal-shortlist.md`; it does not replace it.
 
 ## Author decision log
 
@@ -8,8 +8,8 @@
 - **What is complete:** bibliographic verification only (DOI, registered type, journal, year, authors, from Crossref). This does **not** establish research quality, peer-review standards, or whether a paper's methods support the claims summarised below. Those summaries come from abstracts.
 - **What is not complete, and blocks "final":**
   1. author verification of each paper's screening decision;
-  2. full-text reading of all 15, recorded in `journal-extraction.csv`;
-  3. Deviation 3 recorded as a separate scope refinement.
+  2. full-text reading of all 15, recorded in `journal-extraction.csv` (column labels in `journal-extraction-key.md`);
+  3. ~~Deviation 3 recorded as a separate scope refinement~~ (done 2026-12-29: dated addendum at the end of `protocol.md` §9).
 
 ## Conditions this follows (agreed by the author, 2026-12-29)
 
@@ -151,11 +151,11 @@ These come from `records.csv` or are already cited in the repository (`docs/01`,
 
 > **Deviation 3 (scope refinement for the paper's literature review, 2026-12-29).** The systematic search and screening described in §1–§8 were carried out as planned and are reported in full: records, screening decisions and verification. For space and focus, the paper's main literature-review section discusses a **purposive subset of 15 journal articles** (2016–2026). They were chosen from the screened includes by relevance to LQ1–LQ3, an implemented and empirically evaluated method, recency, and coverage of the paper's research questions. Venue credibility was assessed separately. The selection criteria and candidate list are in `journal-shortlist.md` and `journal-selection.md`. Datasets, foundational conference papers and close 2026 work are cited separately. This subset is a selection, **not** a systematic review of all evidence, and the paper says so.
 
-This text has **not** been added to `protocol.md`.
+This draft was superseded on 2026-12-29 by the dated addendum at the end of `protocol.md` §9, which is the version of record.
 
 ## Before the author finalises
 
 1. ~~Decide between #365 and #185~~ (decided 2026-12-29: #365). Still open: whether #502 counts in the 15 or only as the dataset citation.
 2. Verify the screening decision for each chosen paper (they are first-pass includes).
 3. Read the full text of the 15 and fill in `journal-extraction.csv`. Library access is needed for #406.
-4. Then: add Deviation 3 to `protocol.md` §9 and mark this selection final.
+4. ~~Add Deviation 3 to `protocol.md` §9~~ (done 2026-12-29). Mark this selection final only after steps 2 and 3.
