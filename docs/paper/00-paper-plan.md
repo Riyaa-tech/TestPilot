@@ -32,7 +32,7 @@
 
 ## Order of work
 
-1. Systematic literature search (protocol: docs/paper/lit-search/protocol.md), before related work is drafted.
+1. Systematic literature search (protocol: docs/paper/lit-search/protocol.md), before related work is drafted. **Status:** first pass done (516 records); author verification of 224 records pending; snowballing waits for the frozen verified set. Limitation to report: OpenAlex was the only database searched (IEEE Xplore, ACM DL and Scopus unreachable; see lit-search/search-log.md).
 2. Finalise the results section (like-for-like table as exploratory; multiplicity statement).
 3. Methodology, with the pre-registration scope statement above.
 4. Introduction and related work.
