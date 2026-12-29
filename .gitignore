@@ -26,3 +26,6 @@ __pycache__/
 # Trial kit working files (trial/replay.py) and exported trial data before review
 .replay-work/
 replay-state.json
+
+# Literature-search reading aid (publisher abstracts; rebuild with research/litsearch/aid.py)
+docs/paper/lit-search/local/
