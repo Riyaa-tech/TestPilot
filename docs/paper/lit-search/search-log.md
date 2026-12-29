@@ -47,3 +47,4 @@ Notes for the author's check:
 - 6 verified so far; agreement 5 of 6; 1 wrongly excluded in the sample (#492, code X2).
 - **Recheck rule applied** (`verify.py --expand`): the check list grew from 224 to **335** records (all 129 X2 excludes). First-pass columns are unchanged (checked against the previous commit).
 - Clarifications C1 and C2 are recorded in protocol §9.
+- Batch 1b: author excluded #114, #131, #294 (first pass: include) as X2 under clarification C2: simulation-scenario selection without evidence of regression testing across versions or code changes. Verified 9 of 335; first-pass false includes so far: 3.
