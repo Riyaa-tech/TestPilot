@@ -2,6 +2,15 @@
 
 > **Status: RECOMMENDATION, NOT FINAL.** Prepared 2026-12-29. Nothing here is final until the author approves it. `screening.csv`, `protocol.md` and all audit records are unchanged. This document builds on `journal-shortlist.md`; it does not replace it.
 
+## Author decision log
+
+- **2026-12-29:** the author accepted this list **as a recommendation only**. The last slot goes to **#365**, and **#185 stays the first reserve**. The author noted this is not a judgement that #185's journal is weaker: its full text was unavailable and it shows no public-data evidence, which makes it harder to assess.
+- **What is complete:** bibliographic verification only (DOI, registered type, journal, year, authors, from Crossref). This does **not** establish research quality, peer-review standards, or whether a paper's methods support the claims summarised below. Those summaries come from abstracts.
+- **What is not complete, and blocks "final":**
+  1. author verification of each paper's screening decision;
+  2. full-text reading of all 15, recorded in `journal-extraction.csv`;
+  3. Deviation 3 recorded as a separate scope refinement.
+
 ## Conditions this follows (agreed by the author, 2026-12-29)
 
 1. The **main literature-review section** cites exactly 15 journal papers published 2016–2026 inclusive.
@@ -146,7 +155,7 @@ This text has **not** been added to `protocol.md`.
 
 ## Before the author finalises
 
-1. Approve or change the 15. Decide between #365 and #185 for the last slot, and whether #502 counts in the 15 or only as the dataset citation.
+1. ~~Decide between #365 and #185~~ (decided 2026-12-29: #365). Still open: whether #502 counts in the 15 or only as the dataset citation.
 2. Verify the screening decision for each chosen paper (they are first-pass includes).
-3. Read the full text of the 15 before drafting. Library access is needed for #406.
+3. Read the full text of the 15 and fill in `journal-extraction.csv`. Library access is needed for #406.
 4. Then: add Deviation 3 to `protocol.md` §9 and mark this selection final.
