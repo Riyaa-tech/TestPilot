@@ -1,4 +1,5 @@
 # TestPilot production stack: one small Linux server, Docker Compose, HTTPS by Caddy.
+# Recommended free host: an Oracle Cloud "Always Free" Ampere (ARM) VM; images are built for it.
 # Images are built by GitHub Actions (.github/workflows/deploy.yml) and pulled from GHCR.
 #
 # On the server, in the folder holding this file, .env and Caddyfile:
@@ -59,6 +60,8 @@ services:
       GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:?set GITHUB_APP_CLIENT_ID in .env}
       GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:?set GITHUB_APP_CLIENT_SECRET in .env}
       GITHUB_APP_PRIVATE_KEY_PATH: /run/secrets/github-app.pem
+      # Set when the dashboard is on another host (Vercel); empty = this server's own address.
+      TESTPILOT_PUBLIC_URL: ${TESTPILOT_PUBLIC_URL:-}
       # HTTPS only: session cookies are never sent over plain HTTP.
       TESTPILOT_SECURE_COOKIES: "true"
       # The API is used by the dashboard and the Action; no public API explorer in production.

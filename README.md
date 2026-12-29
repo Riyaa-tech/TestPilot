@@ -15,7 +15,7 @@ TestPilot watches GitHub pushes, works out which tests a change can affect, and 
 | Shadow selectors, scored against every full run | `B2_static` (tests that reach the change), `B2_B3_history` (+ recently failing tests), `P_shadow` (trained model, policy P) |
 | Policy P in shadow mode: per-test failure probability, decision, short reasons | Implemented (ML service + backend); **research prototype, never used to choose tests** |
 | Dashboard: GitHub sign-in, per-person repository access, runs, shadow results, P's risk table | Implemented, tested |
-| Production deployment: Docker Compose on one server, HTTPS by Caddy, GitHub Actions deploy | Implemented (docs/18); verified locally, not yet on a real server |
+| Production deployment at zero hosting cost: dashboard on Vercel, backend stack (Docker Compose, Caddy HTTPS) on an Oracle Cloud Always Free ARM VM, GitHub Actions deploy | Implemented (docs/18); verified locally, not yet on the real hosts |
 | Selective execution (running fewer tests) | **Not implemented on purpose.** Future work, once a selector is validated |
 
 ## Quick start (local)
@@ -27,7 +27,7 @@ docker compose up --build
 - Dashboard: http://localhost:8081
 - API docs: http://localhost:8080/swagger-ui.html
 
-To deploy on a server with HTTPS: [docs/18-deployment.md](docs/18-deployment.md).
+To deploy publicly with HTTPS at zero hosting cost: [docs/18-deployment.md](docs/18-deployment.md).
 
 ## Repository layout
 
@@ -66,4 +66,4 @@ To deploy on a server with HTTPS: [docs/18-deployment.md](docs/18-deployment.md)
 19. [Results-and-claims review](docs/paper/claims-review.md): every RQ, hypothesis and contribution checked against the evidence; proposed reframing (Decision 7)
 20. [Paper plan and Decision 7](docs/paper/00-paper-plan.md): reframed title, scope of the pre-registration, order of work
 21. [Literature search protocol](docs/paper/lit-search/protocol.md): frozen before any record was retrieved
-22. [Deployment (M14)](docs/18-deployment.md): one server, Docker Compose, HTTPS, GitHub Actions deploy; what was verified
+22. [Deployment (M14)](docs/18-deployment.md): free hosting (Vercel + Oracle Cloud Always Free), Docker Compose, HTTPS, GitHub Actions deploy; what was verified

@@ -31,8 +31,15 @@ jobs:
       - run: mvn -B verify
 
   ml-service:
-    name: ML service (Python)
-    runs-on: ubuntu-latest
+    name: ML service (Python, ${{ matrix.arch }})
+    # Also on ARM: the free Oracle Cloud server is ARM, so the trained model's answers are
+    # checked there too (tests include a request replayed against the real model).
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         working-directory: ml-service

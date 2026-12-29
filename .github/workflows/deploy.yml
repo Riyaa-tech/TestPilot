@@ -1,5 +1,6 @@
 # Build the three images, push them to GitHub's container registry (ghcr.io), then deploy
-# them to the server over SSH. Guide: docs/18-deployment.md.
+# them to the server over SSH. Guide: docs/18-deployment.md. (The dashboard on Vercel deploys
+# itself from Vercel's GitHub connection; it is not part of this workflow.)
 #
 # Runs on: a push to main (after CI's checks have run on the same commit), or by hand from the
 # Actions tab ("Run workflow"), where you can also redeploy an older tag (rollback).
@@ -27,7 +28,9 @@ jobs:
   images:
     name: Build and push images
     if: ${{ !inputs.tag }}
-    runs-on: ubuntu-latest
+    # Images are built natively for the server's processor. Default: ARM (Oracle Cloud's free
+    # Ampere VMs). Set the repository variable DEPLOY_ARCH=amd64 for an x86 server.
+    runs-on: ${{ vars.DEPLOY_ARCH == 'amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
     permissions:
       contents: read
       packages: write

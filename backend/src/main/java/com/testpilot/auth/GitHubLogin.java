@@ -29,8 +29,14 @@ public class GitHubLogin {
                 .authorizationUri(login.githubWebUrl() + "/login/oauth/authorize")
                 .tokenUri(login.githubWebUrl() + "/login/oauth/access_token")
                 .userInfoUri(github.apiUrl() + "/user")
+                .redirectUri(login.redirectUri())
                 .build()
             : null;
+    }
+
+    /** The sign-in settings, or null while login is off. */
+    ClientRegistration registration() {
+        return registration;
     }
 
     public boolean isEnabled() {

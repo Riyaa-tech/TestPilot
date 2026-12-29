@@ -26,6 +26,8 @@ testpilot:
     # The GitHub App's client secret (from its settings page). Empty = dashboard login off.
     client-secret: ${GITHUB_APP_CLIENT_SECRET:}
     github-web-url: ${GITHUB_WEB_URL:https://github.com}
+    # The dashboard's public address when it is on another host than this backend (Vercel).
+    public-url: ${TESTPILOT_PUBLIC_URL:}
   jobs:
     # Background jobs (shadow analysis) are polled from the database.
     scheduler-enabled: ${TESTPILOT_JOBS_ENABLED:true}
@@ -52,6 +54,10 @@ server:
   # Behind the dashboard's nginx: trust its X-Forwarded-* headers (private networks only), so
   # login redirects use the public address.
   forward-headers-strategy: native
+  tomcat:
+    # Redirects such as "/" after sign-in stay relative, so the browser stays on the address it
+    # used (the dashboard host), even when another host forwarded the request here.
+    use-relative-redirects: true
   servlet:
     session:
       # A dashboard session ends after 2 hours without use; access is re-read at the next login.
