@@ -79,3 +79,7 @@ All nine have an OpenAlex abstract. Five of them (#75, #150, #214, #357, #369) n
 
 110 X2 excludes remain, outside the random sample, taken in records.csv order in batches of about 25. Batch A = #16, 25, 31, 32, 45, 52, 61, 62, 95, 102, 115, 124, 128, 129, 130, 142, 143, 148, 155, 156, 157, 158, 161, 162, 163. Records #62, #155 and #158 have no abstract in OpenAlex; Crossref (by DOI) and the arXiv API (by title) also returned none. They are flagged for the author to judge on title and venue or to investigate further.
 - Batch A author decisions recorded (2026-12-29): all 25 exclude X2 (11 under C1; #62, #155, #158 on title and venue only, abstract unavailable). Only these 25 rows changed; integrity checks passed. Expansion: 26 / 111 verified, 26 agreements, 0 wrong exclusions so far. Random sample unchanged at 33 / 33 (31 agree, 2 wrongly excluded).
+
+## X2 expansion, batch B (2026-12-29; evidence only, no author decisions recorded)
+
+Batch B = #164, 165, 169, 170, 172, 177, 179, 181, 185, 186, 187, 188, 190, 191, 193, 196, 197, 203, 204, 209, 221, 222, 224, 226, 228. #197 and #203 have no abstract in OpenAlex or Crossref. Flagged for the author: #185 (abstract describes ML defect prediction driving test prioritisation in a Jenkins CI pipeline, evaluated over 12 releases: a probable wrong exclusion); #196 (change-level risk score driving test scope, no reported results); possible overlap of theses #162 (Y. Li) with #157, #177 and of #191 (X. Dang) with #163 (same authors, same topic).
