@@ -48,3 +48,12 @@ Notes for the author's check:
 - **Recheck rule applied** (`verify.py --expand`): the check list grew from 224 to **335** records (all 129 X2 excludes). First-pass columns are unchanged (checked against the previous commit).
 - Clarifications C1 and C2 are recorded in protocol §9.
 - Batch 1b: author excluded #114, #131, #294 (first pass: include) as X2 under clarification C2: simulation-scenario selection without evidence of regression testing across versions or code changes. Verified 9 of 335; first-pass false includes so far: 3.
+
+## Evidence gathered for the rest of batch 1 (2026-12-29; no author decisions recorded)
+
+- **#331** (SSRN preprint, no abstract in OpenAlex): SSRN refuses automated access (HTTP 403). The **abstract was retrieved from Crossref** (`api.crossref.org/works/10.2139/ssrn.7493624`). It describes CNN-based selection of failure-prone *generated* SDC simulation test cases (about 16,000 tests; compared with ITS4SDC, RoadGeom, DRVN), with no mention of software versions or code changes. The full text was not read.
+- **#424** (Zenodo dataset, enhanced Westermo): a transformed copy of the Westermo nightly-test results data for test selection and prioritisation research. Underlying records found on OpenAlex: *The Westermo test results data set* (arXiv 10.48550/arxiv.2211.13622) and a related *The Westermo test system performance data set* (arXiv 10.48550/arxiv.2311.14510). Neither is in `records.csv`. A candidate for snowballing: *Dynamic Test Case Prioritization in Industrial Test Result Datasets* (10.1145/3644032.3644452). These are **snowballing candidates only**, screened later under the protocol, not added now.
+
+## Note on reporting agreement
+
+The agreement figures printed by `verify.py` are **interim**. They must not be reported as screening reliability until verification is complete. The final report states the procedure: a 10% random sample of excludes (seed 0); after a wrong exclusion was found in it (#492, X2), the check expanded to all X2 excludes; and every include and U was checked by the author. Agreement for the sampled excludes and for the expanded set are reported separately, because the expanded set was not a random sample.
