@@ -1,0 +1,98 @@
+# TestPilot production stack: one small Linux server, Docker Compose, HTTPS by Caddy.
+# Images are built by GitHub Actions (.github/workflows/deploy.yml) and pulled from GHCR.
+#
+# On the server, in the folder holding this file, .env and Caddyfile:
+#   TESTPILOT_TAG=<git sha> docker compose -f docker-compose.prod.yml up -d
+# Usually run for you by deploy.sh. Full guide: docs/18-deployment.md.
+#
+# Only Caddy is reachable from the internet (ports 80 and 443). Everything else talks over the
+# internal network. Secrets come from .env (never committed) and the App's key file.
+
+x-logging: &logging
+  # Keep logs small on a small disk: 5 files of 10 MB per service.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    mem_limit: 400m
+    environment:
+      POSTGRES_DB: testpilot
+      POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d testpilot"]
+      interval: 5s
+      retries: 10
+    logging: *logging
+
+  ml-service:
+    image: ghcr.io/${TESTPILOT_IMAGE_OWNER:?set TESTPILOT_IMAGE_OWNER in .env}/testpilot-ml-service:${TESTPILOT_TAG:?set TESTPILOT_TAG}
+    restart: unless-stopped
+    # Model + pandas; scoring a large repository's history needs a few hundred MB.
+    mem_limit: 800m
+    logging: *logging
+
+  backend:
+    image: ghcr.io/${TESTPILOT_IMAGE_OWNER}/testpilot-backend:${TESTPILOT_TAG}
+    restart: unless-stopped
+    # A fixed, unprivileged user, so the App's key file can be owned by it and readable by no
+    # one else: sudo chown 10001:10001 secrets/github-app.pem && sudo chmod 400 secrets/github-app.pem
+    user: "10001:10001"
+    # The JVM uses 75% of this for its heap (backend/Dockerfile). Sized for a 2-4 GB server.
+    mem_limit: 900m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/testpilot
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ML_SERVICE_URL: http://ml-service:8000
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:?set GITHUB_WEBHOOK_SECRET in .env}
+      GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:?set GITHUB_APP_CLIENT_ID in .env}
+      GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:?set GITHUB_APP_CLIENT_SECRET in .env}
+      GITHUB_APP_PRIVATE_KEY_PATH: /run/secrets/github-app.pem
+      # HTTPS only: session cookies are never sent over plain HTTP.
+      TESTPILOT_SECURE_COOKIES: "true"
+      # The API is used by the dashboard and the Action; no public API explorer in production.
+      SPRINGDOC_APIDOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGERUI_ENABLED: "false"
+    volumes:
+      - ./secrets/github-app.pem:/run/secrets/github-app.pem:ro
+    logging: *logging
+
+  frontend:
+    image: ghcr.io/${TESTPILOT_IMAGE_OWNER}/testpilot-frontend:${TESTPILOT_TAG}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      TESTPILOT_DOMAIN: ${TESTPILOT_DOMAIN:?set TESTPILOT_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates survive restarts (Let's Encrypt limits how often they can be issued).
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

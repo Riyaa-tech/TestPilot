@@ -2,11 +2,23 @@
 
 An intelligent regression testing and test optimization platform (final-year B.Tech CSE capstone + research paper).
 
-TestPilot watches GitHub pushes, works out which tests a change can affect, and records which tests a selector *would* have run next to what really failed (shadow mode). **Today it always tells GitHub Actions to run the full test suite.** Selective execution is not switched on: our evaluation did not show that the selection policy is safe enough (docs/17, docs/paper/claims-review.md).
+TestPilot watches GitHub pushes, works out which tests a change can affect, and records which tests a selector *would* have run next to what really failed (shadow mode). **It always tells GitHub Actions to run the full test suite.** Selective execution is not switched on: our evaluation did not show that the selection policy is safe enough (docs/17, docs/paper/claims-review.md).
 
-**Current stage:** paper. The results section is drafted with its scope frozen, and a results-and-claims review is done (docs/paper/claims-review.md). Waiting on the trial data repair (M12) before any further live trial.
+## What works today
 
-## Quick start
+| Part | Status |
+|---|---|
+| GitHub App: signed webhooks, installation and repository sync, check run on each commit | Implemented, tested |
+| GitHub Action (`action/`): asks TestPilot what to run (OIDC, no stored secret), uploads JUnit results | Implemented, tested; used in a real-repository trial (docs/12, docs/13) |
+| Change analysis: changed files and Java members, dependency graph, test discovery, static test impact | Implemented, tested (`analyzer/`); repository code is only parsed, never run |
+| Live decision returned to GitHub Actions | **Always the full suite** (`learning` → `shadow` stage) |
+| Shadow selectors, scored against every full run | `B2_static` (tests that reach the change), `B2_B3_history` (+ recently failing tests), `P_shadow` (trained model, policy P) |
+| Policy P in shadow mode: per-test failure probability, decision, short reasons | Implemented (ML service + backend); **research prototype, never used to choose tests** |
+| Dashboard: GitHub sign-in, per-person repository access, runs, shadow results, P's risk table | Implemented, tested |
+| Production deployment: Docker Compose on one server, HTTPS by Caddy, GitHub Actions deploy | Implemented (docs/18); verified locally, not yet on a real server |
+| Selective execution (running fewer tests) | **Not implemented on purpose.** Future work, once a selector is validated |
+
+## Quick start (local)
 
 ```bash
 docker compose up --build
@@ -14,6 +26,8 @@ docker compose up --build
 
 - Dashboard: http://localhost:8081
 - API docs: http://localhost:8080/swagger-ui.html
+
+To deploy on a server with HTTPS: [docs/18-deployment.md](docs/18-deployment.md).
 
 ## Repository layout
 
@@ -23,7 +37,8 @@ docker compose up --build
 | `backend/` | Spring Boot 4 (Java 21): REST API, GitHub integration, analysis, selection |
 | `action/` | Reusable GitHub Action for user repositories: ask TestPilot which tests to run, upload results |
 | `trial/` | Kit for a trial on a real GitHub repository: history replay, preflight check, data export, reconciliation and correction (docs/12, docs/13) |
-| `ml-service/` | Python FastAPI: serves the trained test-failure model |
+| `ml-service/` | Python FastAPI: policy P's trained model in shadow mode, using the research package's own feature and policy code |
+| `deploy/` | Production Docker Compose, Caddy (HTTPS), deploy and backup scripts |
 | `frontend/` | React + TypeScript dashboard |
 | `research/` | Python data pipeline: dataset loaders, leak-free splits, experiments, result summaries |
 | `docs/` | Reports and design documents |
@@ -51,3 +66,4 @@ docker compose up --build
 19. [Results-and-claims review](docs/paper/claims-review.md): every RQ, hypothesis and contribution checked against the evidence; proposed reframing (Decision 7)
 20. [Paper plan and Decision 7](docs/paper/00-paper-plan.md): reframed title, scope of the pre-registration, order of work
 21. [Literature search protocol](docs/paper/lit-search/protocol.md): frozen before any record was retrieved
+22. [Deployment (M14)](docs/18-deployment.md): one server, Docker Compose, HTTPS, GitHub Actions deploy; what was verified

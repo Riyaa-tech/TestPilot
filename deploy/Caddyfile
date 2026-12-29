@@ -1,0 +1,14 @@
+# HTTPS in front of the dashboard. Caddy gets and renews a Let's Encrypt certificate for
+# TESTPILOT_DOMAIN by itself (the domain's DNS must point at this server, ports 80/443 open).
+{$TESTPILOT_DOMAIN} {
+	encode gzip
+	# Browsers must use HTTPS for this site from now on (1 year).
+	header Strict-Transport-Security "max-age=31536000"
+	# The dashboard's nginx forwards /api, /oauth2 and /login/oauth2 to the backend.
+	# Caddy sets X-Forwarded-Proto: https, so sign-in callback addresses stay https://.
+	reverse_proxy frontend:8081
+	log {
+		output stdout
+		format console
+	}
+}

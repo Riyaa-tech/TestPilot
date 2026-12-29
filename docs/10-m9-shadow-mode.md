@@ -153,3 +153,30 @@ These are deliberate. They must be reported if live shadow results are compared 
 **Next milestone (M10), proposed:**
 - dashboard with GitHub login: projects, runs, and the shadow summary per repository;
 - then the ML ranker (calibrated B4 from docs/05) as a third shadow selector.
+
+## Update (M14, 2026-12-29): policy P as a third shadow selector
+
+`P_shadow` joins `B2_static` and `B2_B3_history`. For each workflow run, the backend
+(`shadow/PShadowRecorder.java`) sends three things to the ML service (`ml-service/app/scoring.py`):
+- the analyzer's change summary;
+- every test class, with its static path;
+- the earlier full runs, but only those uploaded **before** the run asked.
+
+The ML service computes P's answer with the research package's own functions:
+- `history_features`, `features`, `change_facts` and `proposed`;
+- the frozen live-candidate model `research/models/p-tcpci-v1` (fold B, α = 0.050119, novelty rule
+  off). The model is loaded only after its SHA-256 matches the manifest.
+
+The answer is stored and scored like the other selectors:
+- the decision, the reason, and each test class's probability with short reasons, e.g. "reaches
+  changed code (distance 1)" or "failed in 3 of the last 10 runs";
+- it is shown on the dashboard's run page.
+
+Safety rules:
+- TestPilot's own Layer 0 reasons always force the full suite.
+- If the ML service is down, P is skipped and everything else carries on.
+- **The live answer is still the full suite.** P is shadow-only. docs/17 did not show it safe on
+  unseen projects.
+
+Trial exports (`trial_shadow`) now also contain `P_shadow` rows for runs analysed after M14.
+Earlier trial data (docs/13) is unchanged.

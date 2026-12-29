@@ -1,0 +1,117 @@
+# Build the three images, push them to GitHub's container registry (ghcr.io), then deploy
+# them to the server over SSH. Guide: docs/18-deployment.md.
+#
+# Runs on: a push to main (after CI's checks have run on the same commit), or by hand from the
+# Actions tab ("Run workflow"), where you can also redeploy an older tag (rollback).
+# The deploy job is skipped until the repository has the DEPLOY_* secrets.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag (git sha) to deploy. Empty = build and deploy this commit."
+        required: false
+
+# One deployment at a time; a newer one waits instead of cancelling a half-done deploy.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Build and push images
+    if: ${{ !inputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          # Built from the repository root: they use the analyzer and research modules.
+          - { name: backend, context: ., dockerfile: backend/Dockerfile }
+          - { name: ml-service, context: ., dockerfile: ml-service/Dockerfile }
+          - { name: frontend, context: frontend, dockerfile: frontend/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: owner
+        run: echo "lower=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.lower }}/testpilot-${{ matrix.name }}:${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.lower }}/testpilot-${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    name: Deploy to the server
+    needs: images
+    # Runs after the images job, or alone when a tag was given (the images job is skipped then).
+    if: ${{ always() && (needs.images.result == 'success' || (inputs.tag && needs.images.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HAS_SECRETS: ${{ secrets.DEPLOY_HOST != '' }}
+      TAG: ${{ inputs.tag || github.sha }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/testpilot' }}
+    steps:
+      - name: Skip if the server isn't set up yet
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::notice::DEPLOY_HOST secret not set; images were pushed but not deployed (docs/18)."
+      - uses: actions/checkout@v4
+        if: env.HAS_SECRETS == 'true'
+      - name: SSH key and known host
+        if: env.HAS_SECRETS == 'true'
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          # Pinned host key (no "trust on first use"): ssh-keyscan output saved as a secret.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy the deployment files
+        if: env.HAS_SECRETS == 'true'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          scp -i ~/.ssh/deploy deploy/docker-compose.prod.yml deploy/Caddyfile \
+              deploy/deploy.sh deploy/backup.sh deploy/env.example "$TARGET:$DEPLOY_PATH/"
+      - name: Deploy
+        if: env.HAS_SECRETS == 'true'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          # Short-lived: valid only while this job runs. Lets the server pull private images.
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | \
+            ssh -i ~/.ssh/deploy "$TARGET" "cd '$DEPLOY_PATH' && ./deploy.sh '$TAG'"
+      - name: Check the public address
+        if: env.HAS_SECRETS == 'true' && vars.TESTPILOT_PUBLIC_URL != ''
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS "${{ vars.TESTPILOT_PUBLIC_URL }}/api/v1/system/info" | tee /tmp/info.json; then
+              grep -q '"status":"UP"' /tmp/info.json && exit 0
+            fi
+            sleep 5
+          done
+          exit 1
