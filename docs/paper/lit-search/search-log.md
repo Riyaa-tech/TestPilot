@@ -68,3 +68,9 @@ The agreement figures printed by `verify.py` are **interim**. They must not be r
 ## Evidence for the last 9 random-sample excludes (2026-12-29; no author decisions recorded)
 
 All nine have an OpenAlex abstract. Five of them (#75, #150, #214, #357, #369) name test prioritisation or risk-based test selection as one component of a broader framework. That is the same boundary the author drew between #189 (include: predictive test selection explicitly part of the architecture) and #491 (exclude: a minor part of a conceptual framework), so these should be decided on that same line. #219's title does not match its abstract (an OpenAlex/publisher metadata error); the abstract is about flaky-test prediction.
+
+## Random sample complete (2026-12-29)
+
+- Author decisions recorded for #75, #150, #214, #219, #291, #340, #357, #369 (exclude X2) and #329 (exclude X1). Only these nine rows changed; first-pass columns, `in_check` and earlier author decisions are unchanged (checked against the previous commit).
+- **Random 10% sample of first-pass excludes (seed 0): 33 / 33 verified.** The author agreed with 31 exclusions and found 2 wrongly excluded studies (#189 and #492, both first-pass X2). By first-pass code the sample held X1 14, X2 17, X4 2; both errors are X2. This is the only random, unbiased estimate of first-pass false exclusions; it is small (n = 33) and is reported as such.
+- The X2 expansion (111 records, not a random sample) is reported separately; 1 of 111 verified so far.
