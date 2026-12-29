@@ -64,3 +64,7 @@ The agreement figures printed by `verify.py` are **interim**. They must not be r
 - Second wrong exclusion in the random sample: #189 (X2). The recheck rule is already applied to X2.
 - **Tool fix:** `verify.py` had counted every checked first-pass exclude as "sampled", which mixed the random sample with the expansion. It now rebuilds the seed-0 sample (the same draw as `screen.py`, confirmed identical to the original 33) and reports the random sample and the expansion separately. No decision was changed by the fix.
 - Status: 28 of 335 verified; random sample 24 of 33; expansion 1 of 111; includes and U 3 of 191.
+
+## Evidence for the last 9 random-sample excludes (2026-12-29; no author decisions recorded)
+
+All nine have an OpenAlex abstract. Five of them (#75, #150, #214, #357, #369) name test prioritisation or risk-based test selection as one component of a broader framework. That is the same boundary the author drew between #189 (include: predictive test selection explicitly part of the architecture) and #491 (exclude: a minor part of a conceptual framework), so these should be decided on that same line. #219's title does not match its abstract (an OpenAlex/publisher metadata error); the abstract is about flaky-test prediction.
