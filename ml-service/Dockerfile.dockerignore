@@ -1,0 +1,9 @@
+# Build context for ml-service/Dockerfile (built from the repository root).
+**
+!ml-service/requirements.txt
+!ml-service/app/**
+!research/pyproject.toml
+!research/src/**
+!research/models/p-tcpci-v1/manifest.json
+!research/models/p-tcpci-v1/model_foldB.joblib
+**/__pycache__

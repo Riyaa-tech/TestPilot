@@ -19,7 +19,10 @@ services:
       - "127.0.0.1:5432:5432"
 
   ml-service:
-    build: ./ml-service
+    # Built from the root: it reuses research/src and loads research/models/p-tcpci-v1.
+    build:
+      context: .
+      dockerfile: ml-service/Dockerfile
     # Not published to the host: only the backend talks to it, over the internal network.
     expose:
       - "8000"

@@ -1,2 +1,10 @@
 fastapi==0.128.0
 uvicorn[standard]==0.40.0
+# Policy P's model was trained with these exact versions (research/requirements-lock.txt).
+# A different scikit-learn could load the joblib file differently, so they are pinned.
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+scikit-learn==1.10.0
+scipy==1.18.1
+joblib==1.6.0
