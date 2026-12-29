@@ -98,7 +98,8 @@ jobs:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
           scp -i ~/.ssh/deploy deploy/docker-compose.prod.yml deploy/Caddyfile \
-              deploy/deploy.sh deploy/backup.sh deploy/env.example "$TARGET:$DEPLOY_PATH/"
+              deploy/deploy.sh deploy/backup.sh deploy/status.sh deploy/env.example \
+              "$TARGET:$DEPLOY_PATH/"
       - name: Deploy
         if: env.HAS_SECRETS == 'true'
         env:
@@ -108,13 +109,15 @@ jobs:
         run: |
           printf '%s' "$REGISTRY_TOKEN" | \
             ssh -i ~/.ssh/deploy "$TARGET" "cd '$DEPLOY_PATH' && ./deploy.sh '$TAG'"
-      - name: Check the public address
-        if: env.HAS_SECRETS == 'true' && vars.TESTPILOT_PUBLIC_URL != ''
+      - name: Check the deployment from outside (deploy/verify.sh)
+        if: env.HAS_SECRETS == 'true' && vars.TESTPILOT_VM_URL != ''
+        env:
+          VM_URL: ${{ vars.TESTPILOT_VM_URL }}
+          DASHBOARD_URL: ${{ vars.TESTPILOT_DASHBOARD_URL }}
         run: |
-          for i in $(seq 1 12); do
-            if curl -fsS "${{ vars.TESTPILOT_PUBLIC_URL }}/api/v1/system/info" | tee /tmp/info.json; then
-              grep -q '"status":"UP"' /tmp/info.json && exit 0
-            fi
-            sleep 5
+          # Caddy may still be getting the first certificate: retry for up to 2 minutes.
+          for i in $(seq 1 8); do
+            deploy/verify.sh "$VM_URL" "$DASHBOARD_URL" && exit 0
+            sleep 15
           done
           exit 1

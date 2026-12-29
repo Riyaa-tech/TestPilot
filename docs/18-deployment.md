@@ -57,11 +57,20 @@ server, using the same Docker Compose stack, with Caddy for HTTPS.**
   account. **Do not upgrade. Use only shapes marked "Always Free-eligible".** The 30-day
   trial credit that comes with a new account is separate and ends; Always Free resources
   keep running after it.
-- **Idle reclaim.** Oracle may reclaim an Always Free VM it considers idle. That happens when,
-  over 7 days, CPU (95th percentile), network **and** memory use are all below 20%. TestPilot's
-  CPU and network use will be low, so the VM is sized to keep **memory above 20%**: **2 CPUs,
-  6 GB** (about 1.5–2 GB is used). Check the instance's memory graph in the OCI console after
-  the first week.
+- **Idle reclaim (Oracle's rule, as written on its Always Free page).** Oracle *may* reclaim
+  an Always Free VM it deems idle. A VM counts as idle when, over a 7-day period, **all** of
+  these are true: CPU use at the 95th percentile is below 20%, network use is below 20%, and
+  (for A1 shapes) memory use is below 20%. One of them being 20% or more is enough to keep it
+  from counting as idle.
+  - TestPilot adds **no artificial load**, and should not.
+  - The size, **2 OCPUs and 6 GB**, is chosen for the real workload: the JVM, model scoring and
+    Postgres, with headroom. That is the whole free CPU allowance (2 OCPUs) and half the free memory (12 GB), so it stays
+    within Always Free.
+  - A demo VM that sits unused for a week could still count as idle. Real use (pushes, CI runs,
+    the dashboard) is what keeps it active. Watch the real figures: `./status.sh` on the server
+    (section 4), and the instance's *Metrics* page in the OCI console.
+  - If it is ever reclaimed, the recovery is: new VM, `deploy.sh`, then restore the latest
+    backup (section 5). That is why the backups are copied off the server.
 - **Capacity.** Free ARM capacity is sometimes "out of host capacity" in a region. Retry later
   or try another availability domain. **The region is fixed at sign-up**, and free VMs must be
   in that home region.
@@ -105,27 +114,29 @@ Claude does not create accounts or enter payment details.
      public key.
    - In the subnet's security list, add ingress rules for **TCP 80 and 443** from 0.0.0.0/0.
      22 is there by default.
-   - Ubuntu images on OCI also block ports in the VM's own firewall. Open them:
-     ```bash
-     sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-     sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-     sudo netfilter-persistent save
-     ```
 2. **Name:** with public IP `A.B.C.D` the name is `A-B-C-D.sslip.io`. There is nothing to
    register. (If you prefer a name that survives an IP change, a free DuckDNS subdomain also
-   works.)
-3. **Install Docker** (Docker's official instructions for Ubuntu; ARM is supported), then create a deploy user:
+   works.) **Send Claude the IP and this name.** They are not secret; Claude puts the name in
+   `frontend/vercel.json`.
+3. **Prepare the server** (SSH in as `ubuntu`). `setup-server.sh` installs Docker from Docker's
+   official repository, opens 80 and 443 in the VM's own firewall (Oracle's Ubuntu images block
+   them), and creates the `deploy` user and `/opt/testpilot`. Read it first, it is short:
    ```bash
-   sudo adduser --disabled-password deploy
-   sudo usermod -aG docker deploy
-   sudo mkdir -p /opt/testpilot/secrets && sudo chown -R deploy:deploy /opt/testpilot
+   B=https://raw.githubusercontent.com/riyaa-tech/testpilot/main/deploy
+   curl -fsSLO "$B/setup-server.sh" && less setup-server.sh && sudo bash setup-server.sh
+   sudo -u deploy curl -fsSL "$B/env.example" -o /opt/testpilot/.env
    ```
-4. **Files on the server** (as `deploy`, in `/opt/testpilot`):
-   - copy `deploy/env.example` to `.env`, fill it in (`TESTPILOT_DOMAIN`,
-     `TESTPILOT_PUBLIC_URL`, passwords and App settings), then `chmod 600 .env`;
-   - put the GitHub App's private key at `secrets/github-app.pem`, then
-     `sudo chown 10001:10001 secrets/github-app.pem && sudo chmod 400 secrets/github-app.pem`
-     (only the backend's user, uid 10001, can read it; `deploy.sh` checks this).
+   (Until the branch is merged, use `.../testpilot/claude/clever-wright-gqw97i/deploy`.)
+4. **Secrets on the server.** You do this yourself; never paste them into a chat.
+   - `sudo -u deploy nano /opt/testpilot/.env`: fill every line, then `chmod 600` it:
+     - `TESTPILOT_DOMAIN`: the VM's name;
+     - `TESTPILOT_PUBLIC_URL`: the Vercel address from step 7 (leave it empty until then);
+     - the database password: `openssl rand -base64 32`;
+     - the GitHub App's client ID and client secret;
+     - the webhook secret.
+   - Put the GitHub App's private key at `/opt/testpilot/secrets/github-app.pem`, then
+     `sudo chown 10001:10001 …/github-app.pem && sudo chmod 400 …/github-app.pem`.
+     Only the backend's user (uid 10001) can read it, and `deploy.sh` checks this.
 5. **SSH key for GitHub Actions.** On your own computer: `ssh-keygen -t ed25519 -f testpilot-deploy`.
    Add `testpilot-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the server.
 6. **Repository settings** (Settings → Secrets and variables → Actions):
@@ -137,7 +148,8 @@ Claude does not create accounts or enter payment details.
    | Secret | `DEPLOY_SSH_KEY` | contents of the private key `testpilot-deploy` |
    | Secret | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan <server address>` (pins the host key) |
    | Variable | `DEPLOY_PATH` | `/opt/testpilot` (the default) |
-   | Variable | `TESTPILOT_PUBLIC_URL` | `https://A-B-C-D.sslip.io` (optional: checked after each deploy) |
+   | Variable | `TESTPILOT_VM_URL` | `https://A-B-C-D.sslip.io`: `deploy/verify.sh` checks it after each deploy |
+   | Variable | `TESTPILOT_DASHBOARD_URL` | `https://testpilot-xyz.vercel.app`: also checked (sign-in goes through Vercel) |
    | Variable | `DEPLOY_ARCH` | leave unset for the ARM VM; `amd64` only for an x86 server |
 
    Also create an Actions **environment** named `production` (Settings → Environments). You
@@ -167,7 +179,7 @@ Claude does not create accounts or enter payment details.
   be public, or a prior `docker login ghcr.io`.
 
 `deploy.sh` pulls the images, starts them, and waits up to 3 minutes for the backend to report
-ready. The deploy job then checks `https://…/api/v1/system/info` from outside.
+ready. The deploy job then runs `deploy/verify.sh` from outside (18 checks, section 4).
 
 **Registry access.** While the images are private, the deploy job passes its short-lived
 `GITHUB_TOKEN` to the server for the pull, then logs out. No long-lived registry password is
@@ -179,14 +191,30 @@ migration (section 5).
 
 ## 4. Checking that it works
 
-| Check | Expected |
-|---|---|
-| `https://<project>.vercel.app/` (and the VM's own address) | the dashboard; System status shows Backend up, schema version, ML service UP with model `p-tcpci-v1`, GitHub App / webhook secret / sign-in configured |
-| `http://<vm-name>/` | redirect (308) to https |
-| Sign in on the Vercel address | GitHub asks for approval, then you are back on the Vercel address, signed in |
-| `docker compose -f docker-compose.prod.yml ps` | every service `Up`; postgres and ml-service `healthy` |
-| An unsigned POST to `/api/v1/github/webhook` | `401` |
-| Push to a connected repository | a check run on the commit; the run appears in the dashboard with shadow selectors after the results upload |
+**Automatic checks:** `deploy/verify.sh <vm-url> <dashboard-url>`. It needs no secrets and runs
+after every deploy; you can also run it from any computer with `curl`. It checks:
+- HTTPS works, and HTTP redirects to HTTPS with HSTS set;
+- the migrations ran (schema 7 or later);
+- the ML service is up, in shadow mode, with model `p-tcpci-v1`;
+- the App, webhook secret and sign-in are configured;
+- an unsigned webhook gets 401; the selection API without an OIDC token gets 401;
+  dashboard data without sign-in gets 401; the API docs are not public;
+- the Vercel dashboard loads and forwards `/api` to the backend;
+- sign-in starts at GitHub, returns to the Vercel address, and its cookie is Secure and HttpOnly.
+
+**Resource use:** `./status.sh` on the server. It shows memory, CPU load, disk, each
+container's use and the latest backup.
+
+**By hand, once, for the demo.** These need a person and a real repository:
+
+| # | What to do | Expected | Proves |
+|---|---|---|---|
+| 1 | Open the Vercel address → **Sign in with GitHub** | GitHub asks you to authorise the App, then you are back on the Vercel address and signed in; your repositories are listed | GitHub login, access sync |
+| 2 | GitHub App settings → Advanced → Recent Deliveries | the latest delivery has a green tick and response `200` | Webhooks reach the VM and pass signature checks |
+| 3 | Push a commit to a repository with the TestPilot workflow (docs/09 §3, `TESTPILOT_URL` = the VM) | the Action log shows the decision `FULL`; JUnit results upload; a **TestPilot** check run appears on the commit | OIDC, selection API, results upload, **full-suite default unchanged** |
+| 4 | Dashboard → that repository → the new run | changed files and impacted tests; shadow results for `B2_static`, `B2_B3_history` and `P_shadow`; P's risk table with reasons. P says `FULL` (`little history`) until 20 full runs exist | Analysis, ML scoring, dashboard |
+| 5 | On the server: `docker compose -f docker-compose.prod.yml restart` (or reboot the VM), then reload the dashboard | the same runs are still there | Database persistence |
+| 6 | `./backup.sh`, then `ls backups/` | a fresh `.sql.gz` | Backups |
 
 **Logs:** `docker compose -f docker-compose.prod.yml logs -f backend` (or `caddy`, `ml-service`, …).
 Each service keeps at most 5 × 10 MB of logs. Metrics for Prometheus are at
@@ -238,3 +266,9 @@ All checks below were run on 2026-12-29 in the development container:
   - images built on GitHub's ARM machine and run on the Oracle VM.
 
   Both are checked at the first deployment.
+
+**Deployment helpers (2026-12-29):** `verify.sh` was run against the production stack locally
+(`VERIFY_INSECURE=1`, because Caddy uses a local certificate for `localhost`). All 18 checks
+passed, and a wrong dashboard address made the dashboard checks fail. `status.sh` was run on
+the same stack: about 0.5 GB of memory in use with nothing running. `setup-server.sh` passes a
+syntax check but **has not yet been run on an Oracle VM**; it is run at the first setup.
