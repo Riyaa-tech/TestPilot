@@ -74,3 +74,7 @@ All nine have an OpenAlex abstract. Five of them (#75, #150, #214, #357, #369) n
 - Author decisions recorded for #75, #150, #214, #219, #291, #340, #357, #369 (exclude X2) and #329 (exclude X1). Only these nine rows changed; first-pass columns, `in_check` and earlier author decisions are unchanged (checked against the previous commit).
 - **Random 10% sample of first-pass excludes (seed 0): 33 / 33 verified.** The author agreed with 31 exclusions and found 2 wrongly excluded studies (#189 and #492, both first-pass X2). By first-pass code the sample held X1 14, X2 18, X4 1; both errors are X2 (2 of 18). One further sampled record (#327) stayed excluded but its code changed from X2 to X4. This is the only random, unbiased estimate of first-pass false exclusions; it is small (n = 33) and is reported as such.
 - The X2 expansion (111 records, not a random sample) is reported separately; 1 of 111 verified so far.
+
+## X2 expansion, batch A (2026-12-29; evidence only, no author decisions recorded)
+
+110 X2 excludes remain, outside the random sample, taken in records.csv order in batches of about 25. Batch A = #16, 25, 31, 32, 45, 52, 61, 62, 95, 102, 115, 124, 128, 129, 130, 142, 143, 148, 155, 156, 157, 158, 161, 162, 163. Records #62, #155 and #158 have no abstract in OpenAlex; Crossref (by DOI) and the arXiv API (by title) also returned none. They are flagged for the author to judge on title and venue or to investigate further.
