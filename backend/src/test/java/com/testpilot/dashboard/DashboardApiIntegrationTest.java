@@ -82,6 +82,12 @@ class DashboardApiIntegrationTest {
                     failing_classes, caught, missed_tests, classes_run, classes_selected, selected_ms, total_ms)
                 VALUES (?, 'B2_static', FALSE, '{com.bank.InterestTest}', now(), 1, 1, '{}', 2, 1, 840, 1000)""",
                     bankRun);
+        jdbc.update("""
+                INSERT INTO shadow_selections (selection_id, selector, full_suite, selected_tests, details)
+                VALUES (?, 'P_shadow', FALSE, '{com.bank.InterestTest}', CAST(? AS jsonb))""", bankRun, """
+                {"modelVersion":"p-tcpci-v1","decision":"SELECTIVE","reason":"risk budget",
+                 "tests":[{"test":"com.bank.InterestTest","probability":0.4,"selected":true,
+                           "reasons":["reaches changed code (distance 1)"]}]}""");
     }
 
     private long run(long repo, String shaChar, long runId) {
@@ -133,6 +139,14 @@ class DashboardApiIntegrationTest {
             .andExpect(jsonPath("$.analysis.baseSha").value("f".repeat(40)))
             .andExpect(jsonPath("$.analysis.impactedTests[0]").value("com.bank.InterestTest"))
             .andExpect(jsonPath("$.shadow[0].selectedTests[0]").value("com.bank.InterestTest"))
+            .andExpect(jsonPath("$.shadow[0].model").doesNotExist())
+            // Policy P (shadow): decision, and each test's risk with its reasons.
+            .andExpect(jsonPath("$.shadow[1].score.selector").value("P_shadow"))
+            .andExpect(jsonPath("$.shadow[1].model.decision").value("SELECTIVE"))
+            .andExpect(jsonPath("$.shadow[1].model.testsScored").value(1))
+            .andExpect(jsonPath("$.shadow[1].model.tests[0].probability").value(0.4))
+            .andExpect(jsonPath("$.shadow[1].model.tests[0].reasons[0]")
+                .value("reaches changed code (distance 1)"))
             // Failed classes first.
             .andExpect(jsonPath("$.classes[0].className").value("com.bank.InterestTest"))
             .andExpect(jsonPath("$.classes[0].outcome").value("FAILED"))

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchRun, type Analysis } from '../api/dashboard'
-import { formatDuration, formatTime, selectorName, shadowText, shortSha } from '../format'
+import { fetchRun, type Analysis, type ShadowDetail } from '../api/dashboard'
+import { formatDuration, formatRisk, formatTime, selectorName, shadowText, shortSha } from '../format'
 import { Link } from './Link'
 import { RunOutcome } from './RunOutcome'
 import { Card, ErrorBox, Loading, Status, Table } from './ui'
@@ -10,6 +10,46 @@ const ANALYSIS_TEXT = {
   NO_BASE: 'First commit: nothing to compare with',
   FAILED: 'Analysis failed, so all tests would run',
 } as const
+
+/** Policy P's own explanation: its decision, and each test class's estimated risk and reasons. */
+function ModelCard({ shadow }: { shadow: ShadowDetail }) {
+  const model = shadow.model
+  if (!model) {
+    return null
+  }
+  return (
+    <Card title="Policy P: estimated failure risk (shadow mode)">
+      <div className="space-y-3 text-sm text-slate-800">
+        <p>
+          A research prototype. Its answer is recorded and checked against the full run, but it
+          never chooses which tests run: TestPilot always runs the full suite. Our evaluation did
+          not show it to be safe on projects it was not trained on.
+        </p>
+        <p>
+          <span className="text-slate-600">Would have decided: </span>
+          {shadow.score.fullSuite ? 'run all tests' : model.decision === 'EXPANDED' ? 'expanded selection' : 'selection'}
+          {model.reason && <> ({model.reason})</>}
+          {model.modelVersion && <span className="text-slate-500"> · model {model.modelVersion}</span>}
+        </p>
+        {model.tests.length > 0 && (
+          <Table headers={['Risk', 'Test class', 'Would run', 'Why']}>
+            {model.tests.map((t) => (
+              <tr key={t.test} className="border-b border-slate-100 last:border-0 align-top">
+                <td className="py-2 pr-4 tabular-nums">{formatRisk(t.probability)}</td>
+                <td className="py-2 pr-4 font-mono text-xs">{t.test}</td>
+                <td className="py-2 pr-4">{shadow.score.fullSuite || t.selected ? 'Yes' : 'No'}</td>
+                <td className="py-2 pr-4">{t.reasons.join('; ')}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+        {model.testsScored > model.tests.length && (
+          <p className="text-slate-600">Showing the {model.tests.length} riskiest of {model.testsScored} test classes.</p>
+        )}
+      </div>
+    </Card>
+  )
+}
 
 function AnalysisCard({ analysis }: { analysis: Analysis | null }) {
   return (
@@ -128,6 +168,10 @@ export function RunView({ id }: { id: number }) {
           </Table>
         )}
       </Card>
+
+      {data.shadow.filter((s) => s.model).map((s) => (
+        <ModelCard key={s.score.selector} shadow={s} />
+      ))}
 
       <Card title={`Test classes (${data.classes.length})`}>
         {data.classes.length === 0 ? (

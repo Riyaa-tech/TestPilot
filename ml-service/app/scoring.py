@@ -207,6 +207,8 @@ def explain(row: pd.Series) -> list[str]:
         failures = int(row["hist_failures"]) if pd.notna(row["hist_failures"]) else 0
         if failures and not recent:
             reasons.append(f"failed {failures} time(s) in {int(runs)} earlier runs")
+        if not failures:
+            reasons.append(f"no failures in {int(runs)} earlier runs")
     else:
         reasons.append("no earlier runs recorded")
     return reasons

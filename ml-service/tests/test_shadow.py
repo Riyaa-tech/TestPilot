@@ -2,6 +2,7 @@
 
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -109,3 +110,20 @@ def test_bad_input_is_rejected(client):
     bad = [{"build": 1, "testClass": "X", "outcome": "exploded"}]
     r = client.post("/v1/shadow/p", json={"change": CHANGE, "tests": TESTS, "history": bad})
     assert r.status_code == 422
+
+
+def test_a_real_backend_request_is_accepted_unchanged(client):
+    """Contract with the Java backend: tests/fixtures/backend_request.json was captured from
+    PShadowIntegrationTest (what PShadowRecorder really sends, one earlier full run)."""
+    request = json.loads((Path(__file__).parent / "fixtures" / "backend_request.json").read_text())
+
+    r = client.post("/v1/shadow/p", json=request)
+
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["decision"], body["reason"]) == ("FULL", "little history")
+    assert body["historyBuilds"] == 1
+    by_name = {t["test"]: t for t in body["tests"]}
+    assert by_name["com.bank.InterestTest"]["reasons"] == [
+        "reaches changed code (distance 1)", "failed in 1 of the last 1 runs"]
+    assert by_name["com.bank.AccountTest"]["reasons"] == ["no failures in 1 earlier runs"]

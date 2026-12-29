@@ -2,6 +2,7 @@ package com.testpilot.dashboard;
 
 import com.testpilot.dashboard.DashboardViews.Analysis;
 import com.testpilot.dashboard.DashboardViews.ClassResult;
+import com.testpilot.dashboard.DashboardViews.ModelAnswer;
 import com.testpilot.dashboard.DashboardViews.RepositoryItem;
 import com.testpilot.dashboard.DashboardViews.RepositoryPage;
 import com.testpilot.dashboard.DashboardViews.RunDetail;
@@ -10,6 +11,7 @@ import com.testpilot.dashboard.DashboardViews.RunResult;
 import com.testpilot.dashboard.DashboardViews.ShadowDetail;
 import com.testpilot.dashboard.DashboardViews.ShadowRun;
 import com.testpilot.dashboard.DashboardViews.ShadowSummary;
+import com.testpilot.dashboard.DashboardViews.TestRisk;
 import com.testpilot.selection.SelectionPolicy;
 import java.sql.Array;
 import java.sql.ResultSet;
@@ -23,6 +25,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Reads dashboard data. Every query starts from "repositories this GitHub user may see"
@@ -51,9 +55,11 @@ public class DashboardService {
             """;
 
     private final JdbcClient jdbc;
+    private final ObjectMapper json;
 
-    public DashboardService(JdbcClient jdbc) {
+    public DashboardService(JdbcClient jdbc, ObjectMapper json) {
         this.jdbc = jdbc;
+        this.json = json;
     }
 
     public List<RepositoryItem> repositories(long githubUserId) {
@@ -106,11 +112,11 @@ public class DashboardService {
                     strings(rs.getArray(6)), rs.getInt(7), rs.getLong(8), rs.getString(9)))
             .optional().orElse(null);
         List<ShadowDetail> shadow = jdbc.sql(SHADOW_COLUMNS + """
-                , sh.selected_tests, sh.missed_tests FROM shadow_selections sh
+                , sh.selected_tests, sh.missed_tests, sh.details::text AS details FROM shadow_selections sh
                 WHERE sh.selection_id = :id ORDER BY sh.selector""")
             .param("id", selectionId)
             .query((rs, n) -> new ShadowDetail(shadowRun(rs), strings(rs.getArray("selected_tests")),
-                    strings(rs.getArray("missed_tests"))))
+                    strings(rs.getArray("missed_tests")), modelAnswer(rs.getString("details"))))
             .list();
         List<ClassResult> classes = jdbc.sql("""
                 SELECT tc.class_name, r.outcome, r.tests, r.failed_tests, r.duration_ms
@@ -176,6 +182,29 @@ public class DashboardService {
                 (String) r[3], (Long) r[4], (Integer) r[5], (String) r[6], (String) r[7],
                 (String) r[8], (RunResult) r[9], (String) r[10],
                 shadow.getOrDefault((Long) r[0], List.of()))).toList();
+    }
+
+    /** The riskiest test classes shown per run (the rest are counted, not listed). */
+    static final int MODEL_TESTS_SHOWN = 50;
+
+    /** Policy P's details JSON as a view, or null for the rule-based selectors. */
+    private ModelAnswer modelAnswer(String details) {
+        if (details == null) {
+            return null;
+        }
+        JsonNode d = json.readTree(details);
+        List<TestRisk> tests = new ArrayList<>();
+        for (JsonNode t : d.path("tests")) {
+            if (tests.size() == MODEL_TESTS_SHOWN) {
+                break;
+            }
+            List<String> reasons = new ArrayList<>();
+            t.path("reasons").forEach(r -> reasons.add(r.asText()));
+            tests.add(new TestRisk(t.path("test").asText(), t.path("probability").asDouble(),
+                                   t.path("selected").asBoolean(), reasons));
+        }
+        return new ModelAnswer(d.path("modelVersion").asText(null), d.path("decision").asText(null),
+                               d.path("reason").asText(null), d.path("tests").size(), tests);
     }
 
     private static ShadowRun shadowRun(ResultSet rs) throws SQLException {

@@ -46,7 +46,21 @@ public final class DashboardViews {
                            int testClassesFound, long analysisMs, String error) {
     }
 
-    public record ShadowDetail(ShadowRun score, List<String> selectedTests, List<String> missedTests) {
+    /**
+     * @param model policy P's own explanation (selector {@code P_shadow} only, else null): its
+     *              decision and reason, and the riskiest test classes with their reasons
+     */
+    public record ShadowDetail(ShadowRun score, List<String> selectedTests, List<String> missedTests,
+                               ModelAnswer model) {
+    }
+
+    /** Policy P in shadow mode: never used to choose tests. */
+    public record ModelAnswer(String modelVersion, String decision, String reason, int testsScored,
+                              List<TestRisk> tests) {
+    }
+
+    /** e.g. InterestTest, 0.31, selected, ["reaches changed code (distance 1)"]. */
+    public record TestRisk(String test, double probability, boolean selected, List<String> reasons) {
     }
 
     public record ClassResult(String className, String outcome, int tests, int failedTests,

@@ -15,6 +15,14 @@ export function formatShare(share: number | null | undefined): string {
   return share === null || share === undefined ? '–' : `${Math.round(share * 100)}%`
 }
 
+/** A model's failure probability for display: 0.4 → "40%", 0.05 → "5.0%", 0.0004 → "<0.1%". */
+export function formatRisk(p: number): string {
+  if (p < 0.001) {
+    return '<0.1%'
+  }
+  return p < 0.1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`
+}
+
 export const shortSha = (sha: string) => sha.slice(0, 7)
 
 export function formatTime(iso: string | null): string {
@@ -28,6 +36,7 @@ export function formatTime(iso: string | null): string {
 export const SELECTOR_NAMES: Record<string, string> = {
   B2_static: 'Static (tests that reach the change)',
   B2_B3_history: 'Static + recent failures',
+  P_shadow: 'Policy P (trained model, research prototype)',
 }
 
 export const selectorName = (selector: string) => SELECTOR_NAMES[selector] ?? selector

@@ -33,6 +33,8 @@ testpilot:
   ml-service:
     url: ${ML_SERVICE_URL:http://localhost:8000}
     timeout: 2s
+    # Policy P shadow scoring (shadow mode only).
+    scoring-timeout: 30s
 
 management:
   endpoints:

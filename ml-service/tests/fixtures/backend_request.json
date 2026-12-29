@@ -1,0 +1,61 @@
+{
+ "change": {
+  "stats": {
+   "newTypes": 0,
+   "newFields": 0,
+   "graphEdges": 2,
+   "newMethods": 0,
+   "typesInHead": 4,
+   "analysisMillis": 7,
+   "javaFilesInHead": 4
+  },
+  "complete": true,
+  "impacted": [
+   {
+    "test": "com.bank.InterestTest",
+    "distance": 1,
+    "viaSubtype": false
+   }
+  ],
+  "categories": [
+   "METHOD_BODY"
+  ],
+  "linesAdded": 1,
+  "testClasses": 2,
+  "changedTypes": 1,
+  "filesChanged": 1,
+  "linesDeleted": 1,
+  "parseProblems": 0,
+  "unmappedFiles": 0,
+  "changedParseProblems": 0,
+  "javaMainFilesChanged": 1,
+  "javaTestFilesChanged": 0,
+  "unreachedChangedTypes": 0
+ },
+ "tests": [
+  {
+   "test": "com.bank.AccountTest",
+   "distance": null,
+   "viaSubtype": false
+  },
+  {
+   "test": "com.bank.InterestTest",
+   "distance": 1,
+   "viaSubtype": false
+  }
+ ],
+ "history": [
+  {
+   "build": 1,
+   "durationS": 0.16,
+   "testClass": "com.bank.AccountTest",
+   "outcome": "passed"
+  },
+  {
+   "build": 1,
+   "durationS": 0.84,
+   "testClass": "com.bank.InterestTest",
+   "outcome": "failed"
+  }
+ ]
+}

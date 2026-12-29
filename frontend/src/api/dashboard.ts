@@ -90,10 +90,29 @@ export interface Analysis {
   error: string | null
 }
 
+/** Policy P in shadow mode (selector P_shadow). Never used to choose which tests run. */
+export interface ModelAnswer {
+  modelVersion: string | null
+  decision: 'FULL' | 'EXPANDED' | 'SELECTIVE' | null
+  reason: string | null
+  testsScored: number
+  /** The riskiest test classes first (at most 50). */
+  tests: TestRisk[]
+}
+
+export interface TestRisk {
+  test: string
+  probability: number
+  selected: boolean
+  reasons: string[]
+}
+
 export interface ShadowDetail {
   score: ShadowRun
   selectedTests: string[]
   missedTests: string[]
+  /** Only for P_shadow. */
+  model?: ModelAnswer | null
 }
 
 export interface ClassResult {

@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
  * A pair that fails (unknown commit, corrupt object) produces {@code "ok": false} and the batch
  * goes on: one bad commit must not lose thousands of good results.
  */
-final class BatchAnalysis {
+public final class BatchAnalysis {
 
     /** One output line. */
     record Line(String id, String base, String head, boolean ok, String error, String analyzerVersion,
@@ -35,7 +35,7 @@ final class BatchAnalysis {
     }
 
     /** The parts of a {@link ChangeAnalysis} the research pipeline needs, kept small. */
-    record Compact(
+    public record Compact(
         boolean complete,
         List<String> categories,
         int filesChanged,
@@ -54,13 +54,13 @@ final class BatchAnalysis {
     }
 
     /** @param viaSubtype the shortest path to a changed class uses at least one SUBTYPE edge */
-    record Impact(String test, int distance, boolean viaSubtype) {
+    public record Impact(String test, int distance, boolean viaSubtype) {
     }
 
     private BatchAnalysis() {
     }
 
-    static Compact compact(ChangeAnalysis analysis) {
+    public static Compact compact(ChangeAnalysis analysis) {
         int added = 0;
         int deleted = 0;
         int mainFiles = 0;

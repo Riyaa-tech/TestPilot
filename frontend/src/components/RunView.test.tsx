@@ -48,6 +48,41 @@ describe('RunView', () => {
     expect(screen.getByText('Passed')).toBeInTheDocument()
   })
 
+  it('shows policy P as a shadow-only prototype with each test risk and reasons', async () => {
+    fakeApi({
+      '/api/v1/dashboard/runs/42': {
+        ...DETAIL,
+        shadow: [
+          ...DETAIL.shadow,
+          {
+            score: { ...RUN.shadow[0], selector: 'P_shadow' },
+            selectedTests: ['com.bank.InterestTest'],
+            missedTests: [],
+            model: {
+              modelVersion: 'p-tcpci-v1',
+              decision: 'SELECTIVE',
+              reason: 'risk budget',
+              testsScored: 2,
+              tests: [
+                { test: 'com.bank.InterestTest', probability: 0.4, selected: true, reasons: ['reaches changed code (distance 1)'] },
+                { test: 'com.bank.AccountTest', probability: 0.0004, selected: false, reasons: ['no earlier runs recorded'] },
+              ],
+            },
+          },
+        ],
+      },
+    })
+
+    renderWithQuery(<RunView id={42} />)
+
+    expect(await screen.findByText('Policy P: estimated failure risk (shadow mode)')).toBeInTheDocument()
+    expect(screen.getByText(/never chooses which tests run/)).toBeInTheDocument()
+    expect(screen.getByText('40%')).toBeInTheDocument()
+    expect(screen.getByText('<0.1%')).toBeInTheDocument()
+    expect(screen.getByText('reaches changed code (distance 1)')).toBeInTheDocument()
+    expect(screen.getByText('Policy P (trained model, research prototype)')).toBeInTheDocument()
+  })
+
   it('names the safety rule when only the full suite is safe', async () => {
     fakeApi({
       '/api/v1/dashboard/runs/42': {

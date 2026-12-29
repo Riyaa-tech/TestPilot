@@ -3,7 +3,9 @@ package com.testpilot.shadow;
 import com.testpilot.analyzer.analysis.ChangeAnalysis;
 import com.testpilot.analyzer.analysis.ChangeAnalyzer;
 import com.testpilot.analyzer.analysis.ChangeCategory;
+import com.testpilot.analyzer.analysis.TestClassInfo;
 import com.testpilot.analyzer.analysis.TestImpact;
+import com.testpilot.analyzer.cli.BatchAnalysis;
 import com.testpilot.github.GitHubAppClient;
 import com.testpilot.jobs.JobHandler;
 import java.sql.Timestamp;
@@ -16,6 +18,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The shadow-mode job for one workflow run: analyse the commit's change, record what each
@@ -39,13 +42,17 @@ public class ShadowAnalysisJob implements JobHandler {
     private final GitHubAppClient github;
     private final ShadowEvaluator evaluator;
     private final TransactionTemplate tx;
+    private final PShadowRecorder pShadow;
+    private final ObjectMapper json;
 
     public ShadowAnalysisJob(JdbcClient jdbc, GitHubAppClient github, ShadowEvaluator evaluator,
-                             TransactionTemplate tx) {
+                             TransactionTemplate tx, PShadowRecorder pShadow, ObjectMapper json) {
         this.jdbc = jdbc;
         this.github = github;
         this.evaluator = evaluator;
         this.tx = tx;
+        this.pShadow = pShadow;
+        this.json = json;
     }
 
     @Override
@@ -128,9 +135,10 @@ public class ShadowAnalysisJob implements JobHandler {
         jdbc.sql("""
                 INSERT INTO change_analyses (commit_id, base_sha, status, analyzer_version,
                     full_suite_reasons, categories, files_changed, impacted_tests,
-                    test_classes_found, unmapped_files, analysis_ms)
+                    test_classes_found, unmapped_files, analysis_ms, change_summary,
+                    test_class_names)
                 VALUES (:commit, :base, 'DONE', :version, :reasons, :categories, :files, :impacted,
-                        :tests, :unmapped, :ms)
+                        :tests, :unmapped, :ms, CAST(:summary AS jsonb), :testNames)
                 ON CONFLICT (commit_id) DO NOTHING""")
             .param("commit", commitId).param("base", baseSha)
             .param("version", ShadowSelectors.ANALYZER_VERSION)
@@ -143,6 +151,9 @@ public class ShadowAnalysisJob implements JobHandler {
             .param("tests", a.testClasses().size())
             .param("unmapped", a.unmappedFiles().size())
             .param("ms", a.stats().analysisMillis())
+            .param("summary", json.writeValueAsString(BatchAnalysis.compact(a)))
+            .param("testNames", a.testClasses().stream().map(TestClassInfo::fqn).distinct().sorted()
+                .toArray(String[]::new))
             .update();
     }
 
@@ -175,6 +186,9 @@ public class ShadowAnalysisJob implements JobHandler {
             insertShadow(s.selectionId(), ShadowSelectors.B2_B3, full,
                          ShadowSelectors.withHistory(impacted, recent));
         });
+        // Policy P (ML service). Outside the transaction: it is an HTTP call, and if the service
+        // is down the two rule-based selectors above are still recorded and scored.
+        pShadow.record(s.selectionId(), s.repositoryId(), s.commitId(), s.createdAt());
         evaluator.evaluateIfReady(s.selectionId());
     }
 
