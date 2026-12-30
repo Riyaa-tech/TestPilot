@@ -4,7 +4,8 @@
 # The OCI console's instance Metrics page shows the same over time.
 set -euo pipefail
 cd "$(dirname "$0")"
-export TESTPILOT_TAG="$(cat .deployed-tag 2>/dev/null || echo unknown)"
+TESTPILOT_TAG="$(cat .deployed-tag 2>/dev/null || echo unknown)"
+export TESTPILOT_TAG
 compose=(docker compose -f docker-compose.prod.yml)
 
 echo "== deployed version: $TESTPILOT_TAG    uptime: $(uptime -p)"

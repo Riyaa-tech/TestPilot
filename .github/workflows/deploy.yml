@@ -2,13 +2,19 @@
 # them to the server over SSH. Guide: docs/18-deployment.md. (The dashboard on Vercel deploys
 # itself from Vercel's GitHub connection; it is not part of this workflow.)
 #
-# Runs on: a push to main (after CI's checks have run on the same commit), or by hand from the
-# Actions tab ("Run workflow"), where you can also redeploy an older tag (rollback).
-# The deploy job is skipped until the repository has the DEPLOY_* secrets.
+# Runs on:
+#   - CI finishing successfully for a push to main: only commits whose tests all passed are
+#     built and deployed (the exact commit CI tested, not whatever main points to later);
+#   - by hand from the Actions tab ("Run workflow"), on main only, where you can also redeploy
+#     an older tag (rollback).
+# The deploy job is skipped until the repository has the DEPLOY_* secrets. Restrict the
+# "production" environment to the main branch (docs/18 §2) so its secrets stay with main.
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -24,10 +30,17 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The commit to build: the one CI tested, or the one chosen by hand.
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
 jobs:
   images:
     name: Build and push images
-    if: ${{ !inputs.tag }}
+    if: >-
+      ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+           && github.event.workflow_run.event == 'push')
+       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.tag) }}
     # Images are built natively for the server's processor. Default: ARM (Oracle Cloud's free
     # Ampere VMs). Set the repository variable DEPLOY_ARCH=amd64 for an x86 server.
     runs-on: ${{ vars.DEPLOY_ARCH == 'amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
@@ -43,6 +56,8 @@ jobs:
           - { name: frontend, context: frontend, dockerfile: frontend/Dockerfile }
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -57,7 +72,7 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ghcr.io/${{ steps.owner.outputs.lower }}/testpilot-${{ matrix.name }}:${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.lower }}/testpilot-${{ matrix.name }}:${{ env.SHA }}
             ghcr.io/${{ steps.owner.outputs.lower }}/testpilot-${{ matrix.name }}:latest
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
@@ -65,8 +80,12 @@ jobs:
   deploy:
     name: Deploy to the server
     needs: images
-    # Runs after the images job, or alone when a tag was given (the images job is skipped then).
-    if: ${{ always() && (needs.images.result == 'success' || (inputs.tag && needs.images.result == 'skipped')) }}
+    # Runs after the images job, or alone for a rollback by tag (images job skipped then).
+    # Never from another branch.
+    if: >-
+      ${{ always() && (needs.images.result == 'success'
+       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+           && inputs.tag && needs.images.result == 'skipped')) }}
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -74,14 +93,21 @@ jobs:
       packages: read
     env:
       HAS_SECRETS: ${{ secrets.DEPLOY_HOST != '' }}
-      TAG: ${{ inputs.tag || github.sha }}
+      TAG: ${{ inputs.tag || github.event.workflow_run.head_sha || github.sha }}
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/testpilot' }}
     steps:
       - name: Skip if the server isn't set up yet
         if: env.HAS_SECRETS != 'true'
         run: echo "::notice::DEPLOY_HOST secret not set; images were pushed but not deployed (docs/18)."
+      - name: The tag must be a commit SHA
+        # It ends up in a command run on the server, so nothing but hex characters may pass.
+        run: |
+          [[ "$TAG" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::tag must be a git commit SHA"; exit 1; }
       - uses: actions/checkout@v4
         if: env.HAS_SECRETS == 'true'
+        with:
+          # Deployment files from main itself (current scripts), also for a rollback.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: SSH key and known host
         if: env.HAS_SECRETS == 'true'
         env:
@@ -97,7 +123,7 @@ jobs:
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
-          scp -i ~/.ssh/deploy deploy/docker-compose.prod.yml deploy/Caddyfile \
+          scp -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes deploy/docker-compose.prod.yml deploy/Caddyfile \
               deploy/deploy.sh deploy/backup.sh deploy/status.sh deploy/env.example \
               "$TARGET:$DEPLOY_PATH/"
       - name: Deploy
@@ -108,7 +134,7 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | \
-            ssh -i ~/.ssh/deploy "$TARGET" "cd '$DEPLOY_PATH' && ./deploy.sh '$TAG'"
+            ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes "$TARGET" "cd '$DEPLOY_PATH' && ./deploy.sh '$TAG'"
       - name: Check the deployment from outside (deploy/verify.sh)
         if: env.HAS_SECRETS == 'true' && vars.TESTPILOT_VM_URL != ''
         env:
@@ -116,7 +142,7 @@ jobs:
           DASHBOARD_URL: ${{ vars.TESTPILOT_DASHBOARD_URL }}
         run: |
           # Caddy may still be getting the first certificate: retry for up to 2 minutes.
-          for i in $(seq 1 8); do
+          for _ in $(seq 1 8); do
             deploy/verify.sh "$VM_URL" "$DASHBOARD_URL" && exit 0
             sleep 15
           done

@@ -25,14 +25,21 @@ if ! command -v docker >/dev/null; then
 fi
 systemctl enable --now docker
 
-# 2. Firewall inside the VM: allow 80 and 443 before Oracle's default REJECT rule.
+# 2. Firewall inside the VM: allow 80 and 443 just before Oracle's default REJECT rule.
+#    (Oracle's Ubuntu images: ACCEPT established, icmp, lo, ssh, then REJECT everything.)
 for port in 80 443; do
-  iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null \
-    || iptables -I INPUT 5 -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+  if ! iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null; then
+    reject="$(iptables -L INPUT --line-numbers -n | awk '$2=="REJECT"{print $1; exit}')"
+    if [ -n "$reject" ]; then
+      iptables -I INPUT "$reject" -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+    fi  # no REJECT rule: the port is already open in the VM
+  fi
 done
 if command -v netfilter-persistent >/dev/null; then netfilter-persistent save; fi
 
-# 3. Deploy user and folder. Add the GitHub Actions public key to its authorized_keys after.
+# 3. Deploy user and folder. Add the GitHub Actions public key to its authorized_keys after,
+#    prefixed with "restrict " (no port forwarding, agent forwarding or terminal for that key).
+#    The deploy user can run Docker, which is as powerful as root on this VM: guard the key.
 id deploy >/dev/null 2>&1 || adduser --disabled-password --gecos "" deploy
 usermod -aG docker deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh

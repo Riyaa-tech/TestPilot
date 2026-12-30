@@ -137,8 +137,12 @@ Claude does not create accounts or enter payment details.
    - Put the GitHub App's private key at `/opt/testpilot/secrets/github-app.pem`, then
      `sudo chown 10001:10001 …/github-app.pem && sudo chmod 400 …/github-app.pem`.
      Only the backend's user (uid 10001) can read it, and `deploy.sh` checks this.
-5. **SSH key for GitHub Actions.** On your own computer: `ssh-keygen -t ed25519 -f testpilot-deploy`.
-   Add `testpilot-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the server.
+5. **SSH key for GitHub Actions.** On your own computer: `ssh-keygen -t ed25519 -f testpilot-deploy`
+   (no passphrase; it is used by the workflow). On the server, add the **public** key to
+   `/home/deploy/.ssh/authorized_keys` as one line starting with `restrict `, for example
+   `restrict ssh-ed25519 AAAA… testpilot-deploy`. That turns off port forwarding, agent forwarding
+   and terminals for this key. The `deploy` user can run Docker, which is as powerful as root on
+   the VM, so the private key only goes into the GitHub secret. Delete your local copy after.
 6. **Repository settings** (Settings → Secrets and variables → Actions):
 
    | Kind | Name | Value |
@@ -152,8 +156,11 @@ Claude does not create accounts or enter payment details.
    | Variable | `TESTPILOT_DASHBOARD_URL` | `https://testpilot-xyz.vercel.app`: also checked (sign-in goes through Vercel) |
    | Variable | `DEPLOY_ARCH` | leave unset for the ARM VM; `amd64` only for an x86 server |
 
-   Also create an Actions **environment** named `production` (Settings → Environments). You
-   can require your own approval there before each deploy.
+   Also create an Actions **environment** named `production` (Settings → Environments):
+   - **Deployment branches and tags → Selected branches → `main`.** Only workflows running for
+     `main` can then use the deploy secrets. Put the four `DEPLOY_*` secrets in this
+     environment rather than at repository level.
+   - Optional: **Required reviewers → you**, so each deploy waits for your click.
 7. **Vercel** (vercel.com → Add New → Project → import this repository):
    - Root Directory: **`frontend`**. Vercel reads `frontend/vercel.json`.
    - Before the first deploy, replace `BACKEND_HOST` in `frontend/vercel.json` with the VM's
@@ -171,10 +178,13 @@ Claude does not create accounts or enter payment details.
 
 ## 3. Deploying
 
-- **Automatic:** every push to `main` builds the three images, pushes them to
-  `ghcr.io/<owner>/testpilot-{backend,ml-service,frontend}:<sha>`, and deploys that SHA.
-- **By hand / rollback:** Actions → Deploy → Run workflow. Leave the tag empty to build and
-  deploy the chosen branch, or enter an older SHA to roll back to it.
+- **Automatic:** when **CI passes** for a push to `main`, the workflow builds the three images
+  for the commit CI tested and pushes them to
+  `ghcr.io/<owner>/testpilot-{backend,ml-service,frontend}:<sha>`. It then deploys that SHA.
+  A commit whose CI fails is never deployed.
+- **By hand / rollback:** Actions → Deploy → Run workflow, on `main` only. Leave the tag empty
+  to build and deploy main's latest commit, or enter an older SHA to roll back to it. The tag
+  must be a commit SHA; anything else is refused.
 - **On the server directly:** `cd /opt/testpilot && ./deploy.sh <sha>`. This needs the images to
   be public, or a prior `docker login ghcr.io`.
 
