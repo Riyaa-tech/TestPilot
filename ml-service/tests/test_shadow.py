@@ -127,3 +127,15 @@ def test_a_real_backend_request_is_accepted_unchanged(client):
     assert by_name["com.bank.InterestTest"]["reasons"] == [
         "reaches changed code (distance 1)", "failed in 1 of the last 1 runs"]
     assert by_name["com.bank.AccountTest"]["reasons"] == ["no failures in 1 earlier runs"]
+
+
+def test_a_repositorys_first_run_with_no_history_at_all(client):
+    """Found by the end-to-end test (e2e/run_e2e.py): an empty history used to give HTTP 500."""
+    r = client.post("/v1/shadow/p", json={"change": CHANGE, "tests": TESTS, "history": []})
+
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["decision"], body["reason"]) == ("FULL", "little history")
+    assert body["historyBuilds"] == 0
+    assert {t["test"] for t in body["tests"]} == {t["test"] for t in TESTS}
+    assert all(0 <= t["probability"] <= 1 for t in body["tests"])

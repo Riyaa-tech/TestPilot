@@ -27,6 +27,9 @@ docker compose up --build
 - Dashboard: http://localhost:8081
 - API docs: http://localhost:8080/swagger-ui.html
 
+To test the whole system on your computer (real stack plus a stand-in GitHub, 35 checks):
+`python e2e/run_e2e.py`. See [e2e/README.md](e2e/README.md).
+
 To deploy publicly with HTTPS at zero hosting cost: [docs/18-deployment.md](docs/18-deployment.md).
 
 ## Repository layout
@@ -38,6 +41,7 @@ To deploy publicly with HTTPS at zero hosting cost: [docs/18-deployment.md](docs
 | `action/` | Reusable GitHub Action for user repositories: ask TestPilot which tests to run, upload results |
 | `trial/` | Kit for a trial on a real GitHub repository: history replay, preflight check, data export, reconciliation and correction (docs/12, docs/13) |
 | `ml-service/` | Python FastAPI: policy P's trained model in shadow mode, using the research package's own feature and policy code |
+| `e2e/` | End-to-end test: the whole stack with a stand-in GitHub, driven through the real Action |
 | `deploy/` | Production Docker Compose, Caddy (HTTPS), deploy and backup scripts |
 | `frontend/` | React + TypeScript dashboard |
 | `research/` | Python data pipeline: dataset loaders, leak-free splits, experiments, result summaries |

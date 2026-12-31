@@ -123,8 +123,12 @@ def history_rows(history: list[dict], current_seq: int) -> pd.DataFrame:
     the history from strictly earlier builds, exactly as in the research pipeline.
     """
     runs = pd.DataFrame(history, columns=["build", "testClass", "outcome", "durationS"])
-    return runs.rename(columns={"build": "build_seq", "testClass": "test_class",
+    runs = runs.rename(columns={"build": "build_seq", "testClass": "test_class",
                                 "durationS": "duration_s"})
+    # Fixed types: with no earlier runs the empty table would get "object" columns, and the
+    # research code's running sums fail on those (a repository's very first run).
+    return runs.astype({"build_seq": "int64", "test_class": "object", "outcome": "object",
+                        "duration_s": "float64"})
 
 
 def score(model: LoadedModel, change: dict, tests: list[dict], history: list[dict]) -> dict:
