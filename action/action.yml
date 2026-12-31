@@ -1,0 +1,95 @@
+name: TestPilot test selection
+description: >
+  Sends the code update (git log, diff, blame and the Java sources) to TestPilot before the tests
+  run, then runs only the test classes TestPilot selects, and sends the results back.
+  If TestPilot can't be reached, every test runs.
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  server-url:
+    description: TestPilot address, e.g. https://testpilot.example.com
+    required: true
+  token:
+    description: The project token from the TestPilot dashboard (store it as a repository secret)
+    required: true
+  build-tool:
+    description: maven, gradle or auto (looks for pom.xml / build.gradle)
+    default: auto
+  run-tests:
+    description: Run the selected tests in this step (false = only output the selection)
+    default: "true"
+  reports:
+    description: Comma-separated globs of JUnit XML reports
+    default: "**/target/surefire-reports/TEST-*.xml,**/build/test-results/test/TEST-*.xml"
+  allow-http:
+    description: Allow a plain http:// server URL (local testing only)
+    default: "false"
+
+outputs:
+  mode:
+    description: SELECTIVE, EXPANDED, FULL or NONE
+    value: ${{ steps.select.outputs.mode }}
+  tests:
+    description: Comma-separated test classes to run (empty for FULL and NONE)
+    value: ${{ steps.select.outputs.tests }}
+  maven-args:
+    description: Arguments for mvn test, e.g. -Dtest=a.BTest,c.DTest
+    value: ${{ steps.select.outputs.maven-args }}
+  gradle-args:
+    description: Arguments for gradle test, e.g. --tests a.BTest
+    value: ${{ steps.select.outputs.gradle-args }}
+  update-id:
+    description: TestPilot's id for this update
+    value: ${{ steps.select.outputs.update-id }}
+
+runs:
+  using: composite
+  steps:
+    - id: select
+      shell: bash
+      env:
+        TESTPILOT_URL: ${{ inputs.server-url }}
+        TESTPILOT_TOKEN: ${{ inputs.token }}
+        TESTPILOT_ALLOW_HTTP: ${{ inputs.allow-http == 'true' && '1' || '' }}
+      run: python3 "$GITHUB_ACTION_PATH/testpilot.py" select
+
+    - name: Run the selected tests
+      if: inputs.run-tests == 'true' && steps.select.outputs.mode != 'NONE'
+      shell: bash
+      env:
+        BUILD_TOOL: ${{ inputs.build-tool }}
+        MODE: ${{ steps.select.outputs.mode }}
+        MAVEN_ARGS_SELECTED: ${{ steps.select.outputs.maven-args }}
+        GRADLE_ARGS_SELECTED: ${{ steps.select.outputs.gradle-args }}
+      run: |
+        tool="$BUILD_TOOL"
+        if [ "$tool" = auto ]; then
+          if [ -f pom.xml ]; then tool=maven; elif [ -f build.gradle ] || [ -f build.gradle.kts ]; then tool=gradle; fi
+        fi
+        echo "TestPilot mode: $MODE"
+        # The arguments come from test class names that testpilot.py has checked (letters, digits, _ $ .).
+        case "$tool" in
+          maven)
+            if [ -x ./mvnw ]; then mvn=./mvnw; else mvn=mvn; fi
+            # shellcheck disable=SC2086
+            $mvn -B test $MAVEN_ARGS_SELECTED ;;
+          gradle)
+            if [ -x ./gradlew ]; then gradle=./gradlew; else gradle=gradle; fi
+            # shellcheck disable=SC2086
+            $gradle test $GRADLE_ARGS_SELECTED ;;
+          *)
+            echo "::error::No pom.xml or build.gradle found; set build-tool or run-tests: false"; exit 1 ;;
+        esac
+
+    - name: Send test results to TestPilot
+      if: always() && inputs.run-tests == 'true' && steps.select.outputs.update-id != ''
+      shell: bash
+      env:
+        TESTPILOT_URL: ${{ inputs.server-url }}
+        TESTPILOT_TOKEN: ${{ inputs.token }}
+        TESTPILOT_UPDATE_ID: ${{ steps.select.outputs.update-id }}
+        TESTPILOT_MODE: ${{ steps.select.outputs.mode }}
+        TESTPILOT_REPORTS: ${{ inputs.reports }}
+      run: python3 "$GITHUB_ACTION_PATH/testpilot.py" report

@@ -180,6 +180,9 @@ def full(reason: str) -> dict[str, str]:
 def outputs_for(answer: dict) -> dict[str, str]:
     """Turns TestPilot's answer into the step outputs; anything odd means the full suite."""
     mode = answer.get("mode")
+    if mode == "NONE":   # nothing observable changed: no tests to run
+        return {**full(str(answer.get("reason", ""))[:200]), "mode": "NONE",
+                "update-id": str(answer.get("updateId", ""))}
     tests = [t.get("testClass", "") for t in answer.get("tests", []) if isinstance(t, dict)]
     if mode not in ("SELECTIVE", "EXPANDED") or not tests or not all(CLASS_NAME.match(t) for t in tests):
         return {**full(str(answer.get("reason", "full suite"))[:200]),

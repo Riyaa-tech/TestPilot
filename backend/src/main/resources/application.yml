@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: testpilot
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/testpilot}
+    username: ${DATABASE_USER:testpilot}
+    password: ${DATABASE_PASSWORD:testpilot}
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8080
+  # Behind the dashboard's web server (nginx): use its Host and X-Forwarded-* headers.
+  forward-headers-strategy: native
+  tomcat:
+    use-relative-redirects: true
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+        secure: ${TESTPILOT_SECURE_COOKIES:false}
+        http-only: true
+      timeout: 8h
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+testpilot:
+  # Where the dashboard is served (sign-in with GitHub returns there).
+  frontend-url: ${TESTPILOT_FRONTEND_URL:http://localhost:8081}
+  # Public address of TestPilot; if set, GitHub's callback URL is built from it.
+  public-url: ${TESTPILOT_PUBLIC_URL:}
+  max-record-bytes: 16777216
+  github:
+    web-url: ${GITHUB_WEB_URL:https://github.com}
+    api-url: ${GITHUB_API_URL:https://api.github.com}
+    # GitHub OAuth App ("Sign in with GitHub"). Empty: GitHub sign-in is off, passwords still work.
+    client-id: ${GITHUB_CLIENT_ID:}
+    client-secret: ${GITHUB_CLIENT_SECRET:}
+    # "repo" is needed only to show private repositories' code; public ones need no scope.
+    scopes: ${GITHUB_SCOPES:read:user,user:email}
+  ml:
+    url: ${TESTPILOT_ML_URL:http://localhost:8000}
+    timeout-seconds: 15
+  selection:
+    threshold: 0.5
+    expand-floor: 0.05
