@@ -1,8 +1,0 @@
-project,bug_id,changed,old_status,old_complete,old_test_classes,old_selected,old_trigger_classes,old_trigger_found,old_max_trigger_distance,old_fully_covered,old_detected,new_status,new_complete,new_test_classes,new_selected,new_trigger_classes,new_trigger_found,new_max_trigger_distance,new_fully_covered,new_detected
-Math,92,selected,ok,True,169,149,1,1,1,True,True,ok,True,169,148,1,1,1,True,True
-Math,93,selected,ok,True,168,148,1,1,1,True,True,ok,True,168,147,1,1,1,True,True
-Math,94,selected,ok,True,167,144,1,1,1,True,True,ok,True,167,143,1,1,1,True,True
-Math,96,selected,ok,True,153,116,1,1,1,True,True,ok,True,153,115,1,1,1,True,True
-Math,98,selected,ok,True,145,16,2,2,1,True,True,ok,True,145,15,2,2,1,True,True
-Math,99,selected,ok,True,175,155,1,1,1,True,True,ok,True,175,154,1,1,1,True,True
-Math,100,selected,ok,True,145,4,1,1,2,True,True,ok,True,145,3,1,1,2,True,True

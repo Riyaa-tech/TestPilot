@@ -1,31 +1,17 @@
-# Java / Maven
-backend/target/
-analyzer/target/
+# Build output
 target/
-*.iml
-.idea/
-
-# Node
-frontend/node_modules/
-frontend/dist/
-
-# Python
+node_modules/
+dist/
 __pycache__/
-*.pyc
-.venv/
 .pytest_cache/
 .ruff_cache/
+*.pyc
 
-# Local secrets (never commit)
+# Generated git repositories of the synthetic dataset (rebuilt by datasets/generate.py)
+datasets/work/
+
+# Local settings and secrets: never commit
 .env
 *.pem
-
-# OS
-.DS_Store
-
-# Trial kit working files (trial/replay.py) and exported trial data before review
-.replay-work/
-replay-state.json
-
-# Literature-search reading aid (publisher abstracts; rebuild with research/litsearch/aid.py)
-docs/paper/lit-search/local/
+.idea/
+.vscode/

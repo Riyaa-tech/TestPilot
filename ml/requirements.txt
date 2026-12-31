@@ -1,0 +1,7 @@
+# Pinned: a different scikit-learn could load model.joblib differently.
+fastapi==0.128.0
+uvicorn[standard]==0.40.0
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+joblib==1.6.0

@@ -1,0 +1,84 @@
+{
+  "threshold": 0.5,
+  "policyModes": {"EXPANDED": 106, "FULL": 48, "NONE": 35, "SELECTIVE": 219},
+  "overall": {
+    "policy": {"updates": 408, "safeRate": 0.9926, "recall": 0.9949, "selectedShare": 0.2440, "fullSuiteRate": 0.1176, "missedTests": 5, "affectedTests": 976},
+    "model_only": {"updates": 408, "safeRate": 0.8627, "recall": 0.5625, "selectedShare": 0.0967, "fullSuiteRate": 0.0000, "missedTests": 427, "affectedTests": 976},
+    "dependency_only": {"updates": 408, "safeRate": 0.9510, "recall": 0.9703, "selectedShare": 0.2499, "fullSuiteRate": 0.1176, "missedTests": 29, "affectedTests": 976},
+    "full_suite": {"updates": 408, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 976}
+  },
+  "byChangeType": {
+    "BUILD_CHANGE": {
+      "policy": {"updates": 23, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 360},
+      "model_only": {"updates": 23, "safeRate": 0.0000, "recall": 0.0000, "selectedShare": 0.0000, "fullSuiteRate": 0.0000, "missedTests": 360, "affectedTests": 360},
+      "dependency_only": {"updates": 23, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 360},
+      "full_suite": {"updates": 23, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 360}
+    },
+    "DEPENDENT_MODULE": {
+      "policy": {"updates": 38, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.3640, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 174},
+      "model_only": {"updates": 38, "safeRate": 0.6053, "recall": 0.7644, "selectedShare": 0.2782, "fullSuiteRate": 0.0000, "missedTests": 41, "affectedTests": 174},
+      "dependency_only": {"updates": 38, "safeRate": 0.8947, "recall": 0.9713, "selectedShare": 0.4424, "fullSuiteRate": 0.0000, "missedTests": 5, "affectedTests": 174},
+      "full_suite": {"updates": 38, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 174}
+    },
+    "DOCS_ONLY": {
+      "policy": {"updates": 32, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0000, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 0},
+      "model_only": {"updates": 32, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0000, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 0},
+      "dependency_only": {"updates": 32, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0000, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 0},
+      "full_suite": {"updates": 32, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 0}
+    },
+    "EXPAND_MODULE": {
+      "policy": {"updates": 52, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.1127, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 34},
+      "model_only": {"updates": 52, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0453, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 34},
+      "dependency_only": {"updates": 52, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.1011, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 34},
+      "full_suite": {"updates": 52, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 34}
+    },
+    "MODIFY_METHOD": {
+      "policy": {"updates": 70, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.1166, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 106},
+      "model_only": {"updates": 70, "safeRate": 0.9143, "recall": 0.9434, "selectedShare": 0.1088, "fullSuiteRate": 0.0000, "missedTests": 6, "affectedTests": 106},
+      "dependency_only": {"updates": 70, "safeRate": 0.9857, "recall": 0.9906, "selectedShare": 0.1337, "fullSuiteRate": 0.0000, "missedTests": 1, "affectedTests": 106},
+      "full_suite": {"updates": 70, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 106}
+    },
+    "MODIFY_MODEL": {
+      "policy": {"updates": 31, "safeRate": 0.9677, "recall": 0.9792, "selectedShare": 0.1923, "fullSuiteRate": 0.0000, "missedTests": 1, "affectedTests": 48},
+      "model_only": {"updates": 31, "safeRate": 0.9355, "recall": 0.9375, "selectedShare": 0.1017, "fullSuiteRate": 0.0000, "missedTests": 3, "affectedTests": 48},
+      "dependency_only": {"updates": 31, "safeRate": 0.9032, "recall": 0.9375, "selectedShare": 0.1855, "fullSuiteRate": 0.0000, "missedTests": 3, "affectedTests": 48},
+      "full_suite": {"updates": 31, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 48}
+    },
+    "MULTI_MODULE": {
+      "policy": {"updates": 26, "safeRate": 0.9615, "recall": 0.9833, "selectedShare": 0.1930, "fullSuiteRate": 0.0000, "missedTests": 1, "affectedTests": 60},
+      "model_only": {"updates": 26, "safeRate": 0.8846, "recall": 0.9333, "selectedShare": 0.1592, "fullSuiteRate": 0.0000, "missedTests": 4, "affectedTests": 60},
+      "dependency_only": {"updates": 26, "safeRate": 0.7692, "recall": 0.8833, "selectedShare": 0.1790, "fullSuiteRate": 0.0000, "missedTests": 7, "affectedTests": 60},
+      "full_suite": {"updates": 26, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 60}
+    },
+    "NEW_CODE_WIRED": {
+      "policy": {"updates": 33, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.1446, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 66},
+      "model_only": {"updates": 33, "safeRate": 0.9697, "recall": 0.9848, "selectedShare": 0.1296, "fullSuiteRate": 0.0000, "missedTests": 1, "affectedTests": 66},
+      "dependency_only": {"updates": 33, "safeRate": 0.9697, "recall": 0.9697, "selectedShare": 0.1412, "fullSuiteRate": 0.0000, "missedTests": 2, "affectedTests": 66},
+      "full_suite": {"updates": 33, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 66}
+    },
+    "NEW_UNRELATED_CODE": {
+      "policy": {"updates": 39, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.6648, "fullSuiteRate": 0.6410, "missedTests": 0, "affectedTests": 16},
+      "model_only": {"updates": 39, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0253, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 16},
+      "dependency_only": {"updates": 39, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.6648, "fullSuiteRate": 0.6410, "missedTests": 0, "affectedTests": 16},
+      "full_suite": {"updates": 39, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 16}
+    },
+    "REFACTOR": {
+      "policy": {"updates": 12, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.1336, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 24},
+      "model_only": {"updates": 12, "safeRate": 0.9167, "recall": 0.9583, "selectedShare": 0.1191, "fullSuiteRate": 0.0000, "missedTests": 1, "affectedTests": 24},
+      "dependency_only": {"updates": 12, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.1336, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 24},
+      "full_suite": {"updates": 12, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 24}
+    },
+    "SIGNATURE_CHANGE": {
+      "policy": {"updates": 29, "safeRate": 0.9655, "recall": 0.9516, "selectedShare": 0.1298, "fullSuiteRate": 0.0000, "missedTests": 3, "affectedTests": 62},
+      "model_only": {"updates": 29, "safeRate": 0.8276, "recall": 0.8226, "selectedShare": 0.1128, "fullSuiteRate": 0.0000, "missedTests": 11, "affectedTests": 62},
+      "dependency_only": {"updates": 29, "safeRate": 0.8276, "recall": 0.8226, "selectedShare": 0.1127, "fullSuiteRate": 0.0000, "missedTests": 11, "affectedTests": 62},
+      "full_suite": {"updates": 29, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 62}
+    },
+    "TEST_ONLY": {
+      "policy": {"updates": 23, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0725, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 26},
+      "model_only": {"updates": 23, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0725, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 26},
+      "dependency_only": {"updates": 23, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 0.0725, "fullSuiteRate": 0.0000, "missedTests": 0, "affectedTests": 26},
+      "full_suite": {"updates": 23, "safeRate": 1.0000, "recall": 1.0000, "selectedShare": 1.0000, "fullSuiteRate": 1.0000, "missedTests": 0, "affectedTests": 26}
+    }
+  }
+}

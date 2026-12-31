@@ -1,4 +1,0 @@
-selection_id,selector,run_id,run_attempt,sha,rule,reason
-2,,52272146270,1,add81f888a40ed3bb5d4c116e24dda29d0ea66e4,R1,"replay artifact: trial parent copies 9b5eaf2, upstream parent is fde765d"
-12,,52275697933,1,f096f3bccde92d512e396344be82607b891b1b9f,R2,no uploaded results
-26,,52278355844,1,3f194bdd4dee252319ee9662e95155238a4033d0,R2,no uploaded results
