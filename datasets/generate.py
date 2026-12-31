@@ -274,9 +274,9 @@ def new_project(name: str, domain: str, base: str, seed: int) -> tuple[Project, 
         if i >= 2 and rnd.random() < 0.5:
             s.other = rnd.choice([c[0] for c in chosen[:i]])
         if rnd.random() < 0.45:
-            s.extras.append("total = MoneyMath.applyRate(total, %d);" % rnd.choice([150, 250, 500, 800]))
+            s.extras.append(f"total = MoneyMath.applyRate(total, {rnd.choice([150, 250, 500, 800])});")
         if rnd.random() < 0.3:
-            s.extras.append("total = MoneyMath.roundDown(total, %d);" % rnd.choice([10, 50, 100]))
+            s.extras.append(f"total = MoneyMath.roundDown(total, {rnd.choice([10, 50, 100])});")
         services[e] = s
     names = list(entities)
     return Project(name, domain, base, facade, entities, services, facade_uses=rnd.sample(names, 3),
@@ -292,7 +292,7 @@ def java_file(p: Project, pkg: str, cls: str, body: str, test: bool = False, ext
     imports: set[str] = set(extra_imports)
     known = class_packages(p)
     for other, other_pkg in known.items():
-        if other_pkg != pkg and other != cls and re.search(r"\b%s\b" % other, body):
+        if other_pkg != pkg and other != cls and re.search(rf"\b{other}\b", body):
             imports.add(f"{p.base}.{other_pkg}.{other}")
     for token, imp in (("List<", "java.util.List"), ("Optional<", "java.util.Optional"),
                        ("ArrayList", "java.util.ArrayList"), ("LinkedHashMap", "java.util.LinkedHashMap"),
@@ -704,7 +704,7 @@ def render_facade_test(p: Project) -> str:
         return new {p.facade}({args});
     }}
 """, [("startsEmpty", ["assertEquals(0, newFacade().grandTotal());"]),
-      ("summarises", ["assertTrue(newFacade().summary().startsWith(\"%s\"));" % p.domain]),
+      ("summarises", [f"assertTrue(newFacade().summary().startsWith(\"{p.domain}\"));"]),
       ("readyForUnknownIsFalse", ['assertFalse(newFacade().readyFor("none"));'])])
 
 
@@ -843,7 +843,7 @@ def expand_module(p: Project, rnd: random.Random) -> str:
 
 
 def new_unrelated(p: Project, rnd: random.Random) -> str:
-    name = rnd.choice([w for w in UNRELATED_WORDS if w not in p.unrelated] or ["Extra%d" % len(p.unrelated)])
+    name = rnd.choice([w for w in UNRELATED_WORDS if w not in p.unrelated] or [f"Extra{len(p.unrelated)}"])
     fields = rnd.sample(["retries", "batchSize", "timeoutSeconds", "pageSize", "maxRows", "threshold",
                          "version", "priority"], rnd.randint(2, 4))
     with_test = rnd.random() < 0.35
@@ -852,7 +852,7 @@ def new_unrelated(p: Project, rnd: random.Random) -> str:
 
 
 def new_wired(p: Project, rnd: random.Random) -> str:
-    name = rnd.choice([w for w in RULE_WORDS if w not in p.rules] or ["Rule%d" % len(p.rules)])
+    name = rnd.choice([w for w in RULE_WORDS if w not in p.rules] or [f"Rule{len(p.rules)}"])
     s = pick_service(p, rnd)
     limit = rnd.choice([3_000_000, 7_500_000, 12_000_000])
     p.rules[name] = (limit, s.entity)

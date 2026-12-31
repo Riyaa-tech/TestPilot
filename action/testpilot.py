@@ -163,7 +163,7 @@ def post(url: str, token: str, body: dict, timeout: float) -> tuple[int, dict]:
         "Content-Type": "application/json", "Authorization": f"Bearer {token}",
         "User-Agent": "testpilot-action"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (https checked)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
         try:
@@ -233,7 +233,7 @@ def parse_junit(paths: list[str]) -> list[dict]:
     classes: dict[str, dict] = {}
     for path in paths:
         try:
-            root = ET.parse(path).getroot()  # noqa: S314 (CI's own report files)
+            root = ET.parse(path).getroot()
         except (ET.ParseError, OSError):
             continue
         for suite in [root] if root.tag == "testsuite" else root.findall("testsuite"):

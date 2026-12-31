@@ -46,7 +46,7 @@ def logistic():
 
 def metrics(y: np.ndarray, p: np.ndarray) -> dict:
     pred = p >= THRESHOLD
-    return {"rows": int(len(y)), "positives": int(y.sum()),
+    return {"rows": len(y), "positives": int(y.sum()),
             "rocAuc": round(float(roc_auc_score(y, p)), 4) if 0 < y.sum() < len(y) else None,
             "averagePrecision": round(float(average_precision_score(y, p)), 4) if y.sum() else None,
             "precisionAt0.5": round(float(precision_score(y, pred, zero_division=0)), 4),
@@ -84,7 +84,7 @@ def main() -> None:
         "version": VERSION, "features": features, "threshold": THRESHOLD,
         "algorithm": "GradientBoostingClassifier(n_estimators=200, max_depth=3, learning_rate=0.05)",
         "sklearn": sklearn.__version__, "trainedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "trainingRows": int(len(data)), "trainingUpdates": int(data["id"].nunique()),
+        "trainingRows": len(data), "trainingUpdates": int(data["id"].nunique()),
         "trainingData": "synthetic dataset (datasets/), labels from JaCoCo coverage",
         "featureImportance": {k: round(float(v), 4) for k, v in importances},
         "outOfFold": report["outOfFold"]["gbm"],

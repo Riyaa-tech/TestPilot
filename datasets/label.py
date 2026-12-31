@@ -125,8 +125,8 @@ def label_project(path: Path, work: Path) -> tuple[int, int]:
         cp = ":".join([str(next(LABELER.glob("coverage-labeler-*.jar")))] +
                       [str(j) for j in lib.glob("*.jar") if j != agent])
         subprocess.run(["java", "-Xmx1g",
-                        f"-javaagent:{agent}=output=none,excludes=testpilot.*:org.junit.*:org.opentest4j.*"
-                        ":org.apiguardian.*:org.jacoco.*:org.objectweb.*",
+                        (f"-javaagent:{agent}=output=none,excludes=testpilot.*:org.junit.*:org.opentest4j.*"
+                         ":org.apiguardian.*:org.jacoco.*:org.objectweb.*"),
                         "-cp", cp, "testpilot.labeler.CoverageLabeler", str(out), *dirs],
                        check=True, capture_output=True)
         versions = json.loads(out.read_text())["versions"]

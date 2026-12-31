@@ -145,7 +145,7 @@ def main() -> int:
         reports = repo / "target" / "surefire-reports"
         shutil.rmtree(reports, ignore_errors=True)
         cmd = ["mvn", "-B", "-q", "test", *out.get("maven-args", "").split()]
-        result = subprocess.run(cmd, cwd=repo, capture_output=True, text=True)
+        result = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, check=False)
         ran = {p.name[len("TEST-"):-len(".xml")].rsplit(".", 1)[-1] for p in reports.glob("TEST-*.xml")}
         check(result.returncode == 0, "mvn test passed", failures)
         if mode == "FULL":
@@ -154,7 +154,7 @@ def main() -> int:
             check(ran == selected, f"only the selected tests ran ({sorted(ran)})", failures)
         env.update(TESTPILOT_UPDATE_ID=out["update-id"], TESTPILOT_MODE=mode,
                    TESTPILOT_REPORTS=str(reports / "TEST-*.xml"))
-        report = subprocess.run([sys.executable, str(ACTION), "report"], env=env)
+        report = subprocess.run([sys.executable, str(ACTION), "report"], env=env, check=False)
         check(report.returncode == 0, "results sent to TestPilot", failures)
 
     print("\n4. History in TestPilot")
