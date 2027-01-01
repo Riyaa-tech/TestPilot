@@ -1,0 +1,4 @@
+testpilot-frontend:latest cfb440a0cf01
+testpilot-backend:latest b8e39f418f86
+testpilot-ml-service:latest 75421c9a38d7
+ae80ab3cbb33cb8cac80bed4f6512792cdda13a3

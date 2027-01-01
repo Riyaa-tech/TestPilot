@@ -60,3 +60,16 @@ Per scenario: S = test classes TestPilot selected (all tests for FULL, none for 
    executed level.
 
 `work/` (git repos, coverage, raw results) is not committed; it is rebuilt by the scripts.
+
+## Results (replay of all 400 scenarios)
+
+| File | Contents |
+|---|---|
+| `results/execution_summary.md` | Headline numbers, live vs decision vs offline, verdict |
+| `results/domain_analysis.md` | By domain and project |
+| `results/failure_analysis.md` | Execution failures, the delete problem, answers to the 9 questions, limits |
+| `results/recommendations.md` | Fixes, in priority order (none applied) |
+| `results/execution_results.csv` | One row per scenario (all 400), every recorded field |
+| `results/tables.md`, `results/metrics.json` | All aggregate tables |
+| `results/charts/` | Accuracy, missed tests, latency, reduction, domain, calibration, class agreement |
+| `results/raw/` | Raw replay log, oracle labels, offline model scores (gzip), run environment (image ids, commit) |

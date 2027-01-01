@@ -434,18 +434,24 @@ def charts(m: dict, ex: list[dict], offline: dict) -> None:
     fig.savefig(OUT / "charts" / "accuracy_by_operation.png", dpi=150)
     plt.close(fig)
 
-    # 2. missed impacted tests by operation (the serious error), status red
-    miss = {k: m["by_operation"][k]["missed_tests"] for k in m["by_operation"]}
-    order = sorted(miss, key=lambda k: miss[k])
+    # 2. missed impacted tests by operation: stored decision vs what the Action executed (status red = decision)
+    dec, exe = m["decision_by_operation"], m["by_operation"]
+    order = sorted(dec, key=lambda k: (dec[k]["missed_tests"], k))
     fig, ax = plt.subplots(figsize=(9, 7))
-    ax.barh(range(len(order)), [miss[k] for k in order], color=RED, height=0.6)
+    ax.barh([i + 0.2 for i in range(len(order))], [dec[k]["missed_tests"] for k in order], height=0.38, color=RED,
+            label="TestPilot's stored decision")
+    ax.barh([i - 0.2 for i in range(len(order))], [exe[k]["missed_tests"] for k in order], height=0.38, color=BLUE,
+            label="Tests the Action actually ran")
     for i, k in enumerate(order):
-        ax.text(miss[k] + 0.3, i, f"{miss[k]} (in {m['by_operation'][k]['scenarios_with_missed_tests']} scenarios)",
+        d = dec[k]["missed_tests"]
+        ax.text(d + 0.4, i + 0.2, f"{d} (in {dec[k]['scenarios_with_missed_tests']} scenarios)" if d else "0",
                 va="center", fontsize=8, color=TEXT)
+        ax.text(exe[k]["missed_tests"] + 0.4, i - 0.2, str(exe[k]["missed_tests"]), va="center", fontsize=8, color=TEXT)
     ax.set_yticks(range(len(order)), [k.replace("_", " ") for k in order])
-    ax.set_xlabel("Impacted test classes TestPilot did not select (false negatives)")
-    ax.set_title("Missed impacted tests by operation", loc="left", color=TEXT)
-    ax.set_xlim(0, max(miss.values() or [1]) * 1.35 + 1)
+    ax.set_xlabel("Impacted test classes not selected (false negatives), summed over scenarios")
+    ax.set_title("Missed impacted tests: decision vs executed", loc="left", color=TEXT)
+    ax.set_xlim(0, max([dec[k]["missed_tests"] for k in order] + [1]) * 1.4 + 1)
+    ax.legend(loc="lower right", frameon=False)
     fig.tight_layout()
     fig.savefig(OUT / "charts" / "missed_tests_by_operation.png", dpi=150)
     plt.close(fig)
@@ -472,7 +478,12 @@ def charts(m: dict, ex: list[dict], offline: dict) -> None:
     # 4. analysis latency distribution
     lat = sorted(r["analysis_ms"] for r in ex if r["analysis_ms"] is not None)
     fig, ax = plt.subplots(figsize=(8, 4.5))
-    ax.hist(lat, bins=40, color=BLUE, edgecolor="white", linewidth=0.5)
+    cap = 80
+    off = [v for v in lat if v > cap]
+    ax.hist([v for v in lat if v <= cap], bins=range(0, cap + 2, 2), color=BLUE, edgecolor="white", linewidth=0.5)
+    if off:
+        ax.text(cap, ax.get_ylim()[1] * 0.75, f"off scale: {len(off)} scenario(s) at {', '.join(str(v) for v in off)} ms  ",
+                ha="right", fontsize=8, color=TEXT)
     med = statistics.median(lat)
     ax.axvline(med, color=TEXT, linewidth=1)
     ax.text(med, ax.get_ylim()[1] * 0.92, f"  median {med:.0f} ms", color=TEXT, fontsize=9)
