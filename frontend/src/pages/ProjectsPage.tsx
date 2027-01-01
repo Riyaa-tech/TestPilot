@@ -4,7 +4,7 @@ import { api } from '../api'
 import { ErrorAlert, Loading } from '../components/Alert'
 import { TokenNotice } from '../components/TokenNotice'
 import { dateTime } from '../format'
-import type { Project } from '../types'
+import type { GitHubRepo, Project } from '../types'
 
 /** All projects of the signed-in user, and a form to add one. */
 export function ProjectsPage() {
@@ -14,11 +14,32 @@ export function ProjectsPage() {
   const [created, setCreated] = useState<Project | null>(null)
   const [form, setForm] = useState({ name: '', repositoryUrl: '', defaultBranch: 'main' })
   const [formError, setFormError] = useState<unknown>(null)
+  const [repos, setRepos] = useState<GitHubRepo[] | null>(null)
+  const [reposError, setReposError] = useState(false)
 
   const load = () => api<Project[]>('/api/projects').then(setProjects, setError)
   useEffect(() => {
     void load()
   }, [])
+
+  // The user's GitHub repositories, to pick from (loaded when the form opens).
+  useEffect(() => {
+    if (!showForm || repos !== null) return
+    api<GitHubRepo[]>('/api/github/repos').then(setRepos, () => {
+      setRepos([])
+      setReposError(true)
+    })
+  }, [showForm, repos])
+
+  const pick = (fullName: string) => {
+    const repo = repos?.find((r) => r.fullName === fullName)
+    if (!repo) return
+    setForm({
+      name: form.name || repo.fullName.split('/')[1],
+      repositoryUrl: repo.htmlUrl,
+      defaultBranch: repo.defaultBranch,
+    })
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -27,6 +48,7 @@ export function ProjectsPage() {
       const p = await api<Project>('/api/projects', { method: 'POST', body: form })
       setCreated(p)
       setShowForm(false)
+      setRepos(null)
       setForm({ name: '', repositoryUrl: '', defaultBranch: 'main' })
       void load()
     } catch (err) {
@@ -54,6 +76,23 @@ export function ProjectsPage() {
             <h2 className="h6">Add a project</h2>
             <ErrorAlert error={formError} />
             <form className="row g-3" onSubmit={submit}>
+              <div className="col-12">
+                <label htmlFor="prepo" className="form-label">Your GitHub repositories</label>
+                <select id="prepo" className="form-select" defaultValue="" onChange={(e) => pick(e.target.value)}
+                  disabled={!repos || repos.length === 0}>
+                  <option value="" disabled>
+                    {repos === null ? 'Loading your repositories…' : repos.length ? 'Choose a repository' : 'No repositories found'}
+                  </option>
+                  {repos?.map((r) => (
+                    <option key={r.fullName} value={r.fullName}>
+                      {r.fullName}{r.private ? ' (private)' : ''}{r.canPush ? '' : ' (read only)'}
+                    </option>
+                  ))}
+                </select>
+                <div className="form-text">
+                  {reposError ? 'GitHub could not list your repositories; enter the URL below.' : 'Or enter any repository URL below.'}
+                </div>
+              </div>
               <div className="col-md-4">
                 <label htmlFor="pname" className="form-label">Project name</label>
                 <input id="pname" className="form-control" required value={form.name}
@@ -84,7 +123,7 @@ export function ProjectsPage() {
         <div className="card">
           <div className="card-body text-center py-5">
             <h2 className="h5">No projects yet</h2>
-            <p className="text-secondary">Add a project for a GitHub repository, then add the TestPilot step to its workflow.</p>
+            <p className="text-secondary">Add a project for one of your GitHub repositories, then install the TestPilot workflow from its Setup tab.</p>
           </div>
         </div>
       )}

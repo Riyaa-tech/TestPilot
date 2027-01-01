@@ -3,6 +3,7 @@ package io.testpilot.backend;
 import io.testpilot.analyzer.features.TestFeatures;
 import io.testpilot.backend.update.MlScorer;
 import io.testpilot.backend.update.UpdateEvents;
+import io.testpilot.backend.user.GitHubLoginHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +57,9 @@ class UpdateFlowIntegrationTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    GitHubLoginHandler handler;
+
     @MockitoBean
     MlScorer ml;
 
@@ -68,7 +72,7 @@ class UpdateFlowIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        session = Api.register(mvc, "user" + System.nanoTime() % 1_000_000_000);
+        session = Api.signIn(handler, "user" + System.nanoTime() % 1_000_000_000);
         JsonNode p = Api.body(mvc.perform(post("/api/projects").session(session).with(csrf())
                         .contentType("application/json")
                         .content(JSON.writeValueAsString(Map.of("name", "Shopwave",
@@ -185,7 +189,7 @@ class UpdateFlowIntegrationTest {
                         .contentType("application/json").content(JSON.writeValueAsString(badSha)))
                 .andExpect(status().isBadRequest());
         // Another user can't see this project.
-        MockHttpSession stranger = Api.register(mvc, "stranger" + System.nanoTime() % 1_000_000);
+        MockHttpSession stranger = Api.signIn(handler, "stranger" + System.nanoTime() % 1_000_000);
         mvc.perform(get("/api/projects/" + projectId + "/updates").session(stranger)).andExpect(status().isNotFound());
     }
 

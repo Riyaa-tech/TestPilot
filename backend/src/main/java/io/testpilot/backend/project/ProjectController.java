@@ -56,7 +56,10 @@ public class ProjectController {
         }).toList();
     }
 
-    /** Creates a project and returns its Action token. The token is shown only here (and on rotation). */
+    /**
+     * Creates a project and returns its project token, shown only here (and on rotation). The token is
+     * needed only for a manual setup; the workflow TestPilot installs authenticates with GitHub OIDC.
+     */
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@AuthenticationPrincipal AppUser user,
                                                       @Valid @RequestBody CreateRequest r) {
@@ -109,6 +112,9 @@ public class ProjectController {
         v.put("defaultBranch", p.defaultBranch());
         v.put("tokenHint", "tp_..." + p.tokenHint());
         v.put("createdAt", p.createdAt() == null ? null : p.createdAt().toString());
+        v.put("workflowStatus", p.workflowStatus());
+        v.put("workflowUrl", p.workflowUrl());
+        v.put("workflowUpdatedAt", p.workflowUpdatedAt() == null ? null : p.workflowUpdatedAt().toString());
         return v;
     }
 }

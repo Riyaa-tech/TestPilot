@@ -16,9 +16,26 @@ git commands below on the runner's checkout (`fetch-depth: 0`, so the history is
 | `files` | the Java files at `after` (max 8 MB) | `{"src/main/java/shop/TaxRules.java": "package shop; …"}` |
 | `buildTool`, `buildFiles` | files at the root | `maven`, `["pom.xml"]` |
 
-Schema name: `testpilot.update/v1`. The Action sends it to `POST /api/actions/updates` with the
-project token (`Authorization: Bearer tp_…`). The backend checks the token, that `repository` is
-the project's repository, that the SHAs look like SHAs, and the size (16 MB at most).
+Schema name: `testpilot.update/v1`. The Action sends it to `POST /api/actions/updates` with one of:
+
+- a **GitHub OIDC token** (what the installed workflow uses; `permissions: id-token: write`). The
+  backend checks GitHub's signature (keys from
+  `https://token.actions.githubusercontent.com/.well-known/jwks`), the issuer, the expiry, that the
+  audience is TestPilot's own address, and reads the `repository` claim. The update is filed under
+  every project for that repository (for example, two users who both added `asha/shop`).
+- a **project token** (`Authorization: Bearer tp_…`, manual setups).
+
+In both cases it then checks that `repository` in the record is the authorized repository, that the
+SHAs look like SHAs, and the size (16 MB at most).
+
+### Installing the workflow
+
+"Install workflow" on the Setup tab starts a second GitHub authorization with the scopes
+`public_repo,workflow`. After GitHub sends the user back, the backend checks it is the same GitHub
+account, then uses the GitHub REST API to write `.github/workflows/testpilot.yml`: either a commit on
+the default branch (`PUT /repos/{o}/{r}/contents/{path}`) or a branch `testpilot/install-workflow`
+plus a pull request. The token is then removed from the session. The result (commit or pull request
+URL) is stored on the project and shown on the Setup tab.
 
 If `before` is all zeros (a new branch) or missing from the history (after a force-push), the
 Action compares with the parent of `after` instead.
@@ -79,21 +96,23 @@ changed files, changed classes, blame summary, the full record), `selections`, `
 
 | Endpoint | Used for |
 |---|---|
-| `POST /api/auth/register`, `/login`, `/logout`, `GET /api/auth/me` | TestPilot account |
-| `/oauth2/authorization/github` | Sign in with GitHub (GitHub's own page) |
+| `/oauth2/authorization/github` | Sign in with GitHub (GitHub's own page); the only way to sign in |
+| `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/options` | the signed-in user |
+| `GET /api/github/repos` | the user's repositories, to pick from when adding a project |
 | `GET/POST /api/projects`, `GET/DELETE /api/projects/{id}`, `POST /api/projects/{id}/token` | projects |
-| `GET /api/projects/{id}/tree`, `/file?path&ref` | source code, read from GitHub at one commit |
-| `GET /api/projects/{id}/tests` | the test suite from GitHub, with how often each test was selected |
+| `GET /api/projects/{id}/workflow` | the workflow file TestPilot would install |
+| `GET /api/projects/{id}/workflow/install?mode=commit\|pr` | starts the one-click installation |
 | `GET /api/projects/{id}/updates` | update history with selections and results |
 | `WS /ws/updates` | "new update analysed" events for the signed-in user's projects |
 
-Source code and tests are read from the GitHub REST API at the commit of the latest update (or the
-head of the default branch). Public repositories need no GitHub sign-in; private ones need the user
-to connect GitHub with the `repo` scope (the token stays in the session, never in the database).
+Every `/api/**` endpoint except `/api/auth/options` and the Action's `/api/actions/**` needs a
+signed-in session; without one the API answers 401 and the dashboard shows the sign-in page.
 
 ## 7. Security
 
-- Passwords: BCrypt. GitHub passwords are never entered in TestPilot.
+- No passwords: users sign in with GitHub only, on GitHub's own page.
+- The installed workflow holds no secret; GitHub's OIDC tokens expire after minutes and are bound to
+  one repository and to TestPilot's address.
 - Project tokens: 32 random bytes, shown once, stored as a SHA-256 hash, can be rotated.
 - The Action's test names are checked against a strict pattern before they reach the shell.
 - Repository code is never run by the backend: it is only parsed.

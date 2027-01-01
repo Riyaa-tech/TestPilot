@@ -3,8 +3,21 @@ export interface User {
   username: string
   email: string
   githubLogin: string | null
-  hasPassword: boolean
-  githubTokenInSession?: boolean
+}
+
+export interface GitHubRepo {
+  fullName: string
+  defaultBranch: string
+  private: boolean
+  canPush: boolean
+  htmlUrl: string
+}
+
+export interface WorkflowPreview {
+  path: string
+  content: string
+  problem: string | null
+  scopes: string[]
 }
 
 export interface Project {
@@ -15,6 +28,9 @@ export interface Project {
   defaultBranch: string
   tokenHint: string
   createdAt: string
+  workflowStatus: 'COMMITTED' | 'PULL_REQUEST' | null
+  workflowUrl: string | null
+  workflowUpdatedAt: string | null
   updateCount?: number
   lastUpdateAt?: string | null
   token?: string
@@ -76,16 +92,4 @@ export interface Update {
     tests: SelectedTest[]
   }
   results: { classes: number; tests: number; failed: number; timeMs: number } | null
-}
-
-export interface SourceTree {
-  commitSha: string
-  truncated: boolean
-  githubUrl: string
-  files: { path: string; size: number; githubUrl: string }[]
-}
-
-export interface TestSuite {
-  commitSha: string
-  tests: { testClass: string; path: string; githubUrl: string; timesSelected: number; lastSelectedAt: string | null }[]
 }

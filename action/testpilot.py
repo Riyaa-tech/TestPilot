@@ -24,6 +24,10 @@ exactly as git prints it, plus the GitHub push event and the Java sources of the
       "files": {"src/main/java/.../Order.java": "<source at 'after'>", ...}
     }
 
+Authorization: a GitHub Actions OIDC token (the job needs `permissions: id-token: write`; GitHub
+signs a token naming the repository, with TestPilot's address as audience, so no secret is needed),
+or a project token in TESTPILOT_TOKEN (manual setups).
+
 If TestPilot can't be reached or answers with an error, the Action runs the full test suite.
 """
 
@@ -36,6 +40,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -172,6 +177,27 @@ def post(url: str, token: str, body: dict, timeout: float) -> tuple[int, dict]:
             return e.code, {}
 
 
+def oidc_token(env: dict[str, str], audience: str, timeout: float = 30) -> str:
+    """Asks GitHub for an OIDC token for this job (available with `permissions: id-token: write`)."""
+    url, bearer = env.get("ACTIONS_ID_TOKEN_REQUEST_URL"), env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not url or not bearer:
+        raise RuntimeError("no OIDC token available: add 'permissions: id-token: write' to the workflow")
+    sep = "&" if "?" in url else "?"
+    req = urllib.request.Request(f"{url}{sep}audience={urllib.parse.quote(audience, safe='')}",
+                                 headers={"Authorization": f"bearer {bearer}", "User-Agent": "testpilot-action"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        value = json.loads(r.read() or b"{}").get("value", "")
+    if not value:
+        raise RuntimeError("GitHub returned no OIDC token")
+    return value
+
+
+def credential(env: dict[str, str], server: str) -> str:
+    """The project token if one is set, otherwise a fresh GitHub OIDC token for this server."""
+    token = env.get("TESTPILOT_TOKEN", "").strip()
+    return token if token else oidc_token(env, server)
+
+
 def full(reason: str) -> dict[str, str]:
     return {"mode": "FULL", "reason": reason, "tests": "", "maven-args": "", "gradle-args": "",
             "update-id": ""}
@@ -197,13 +223,17 @@ def outputs_for(answer: dict) -> dict[str, str]:
 
 def select(env: dict[str, str]) -> dict[str, str]:
     server = env.get("TESTPILOT_URL", "").rstrip("/")
-    token = env.get("TESTPILOT_TOKEN", "")
-    if not server or not token:
-        log("warning", "TESTPILOT_URL or TESTPILOT_TOKEN missing: running all tests.")
+    if not server:
+        log("warning", "TESTPILOT_URL missing: running all tests.")
         return full("not configured")
     if not server.startswith("https://") and not env.get("TESTPILOT_ALLOW_HTTP"):
         log("warning", "TESTPILOT_URL must start with https://: running all tests.")
         return full("insecure url")
+    try:
+        token = credential(env, server)
+    except (OSError, RuntimeError, ValueError) as e:
+        log("warning", f"No TestPilot authorization ({e}): running all tests.")
+        return full("no authorization")
     event: dict = {}
     if env.get("GITHUB_EVENT_PATH") and Path(env["GITHUB_EVENT_PATH"]).is_file():
         event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
@@ -249,10 +279,15 @@ def parse_junit(paths: list[str]) -> list[dict]:
 
 
 def report(env: dict[str, str]) -> int:
-    server, token = env.get("TESTPILOT_URL", "").rstrip("/"), env.get("TESTPILOT_TOKEN", "")
+    server = env.get("TESTPILOT_URL", "").rstrip("/")
     update_id = env.get("TESTPILOT_UPDATE_ID", "")
-    if not (server and token and update_id.isdigit()):
+    if not (server and update_id.isdigit()):
         log("notice", "No TestPilot update for this run: results not sent.")
+        return 0
+    try:
+        token = credential(env, server)   # a fresh OIDC token: the one from "select" may have expired
+    except (OSError, RuntimeError, ValueError) as e:
+        log("warning", f"Could not send test results to TestPilot: {e}")
         return 0
     pattern = env.get("TESTPILOT_REPORTS",
                       "**/target/surefire-reports/TEST-*.xml,**/build/test-results/test/TEST-*.xml")

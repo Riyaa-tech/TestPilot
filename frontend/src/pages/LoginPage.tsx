@@ -1,22 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { ErrorAlert } from '../components/Alert'
+import { Logo } from '../components/Logo'
 
-/**
- * Sign in with a TestPilot account (username or email + password), create an account (username,
- * email, password), or continue with GitHub. TestPilot never asks for a GitHub password: GitHub
- * sign-in goes through GitHub's own page.
- */
+const GITHUB_MARK = (
+  <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8" />
+  </svg>
+)
+
+/** The only way in: "Sign in with GitHub". TestPilot has no passwords of its own. */
 export function LoginPage() {
-  const { user, refresh } = useAuth()
+  const { user } = useAuth()
   const [params] = useSearchParams()
-  const [tab, setTab] = useState<'signin' | 'register'>('signin')
-  const [githubLogin, setGithubLogin] = useState(false)
-  const [error, setError] = useState<unknown>(params.get('error') === 'github' ? new Error('GitHub sign-in failed. Please try again.') : null)
-  const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState({ username: '', email: '', password: '' })
+  const [githubLogin, setGithubLogin] = useState<boolean | null>(null)
 
   useEffect(() => {
     api<{ githubLogin: boolean }>('/api/auth/options').then((o) => setGithubLogin(o.githubLogin), () => setGithubLogin(false))
@@ -24,102 +22,38 @@ export function LoginPage() {
 
   if (user) return <Navigate to="/projects" replace />
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      if (tab === 'signin') {
-        await api('/api/auth/login', { method: 'POST', body: { username: form.username, password: form.password } })
-      } else {
-        await api('/api/auth/register', { method: 'POST', body: form })
-      }
-      await refresh()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const field = (name: keyof typeof form) => ({
-    value: form[name],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [name]: e.target.value }),
-  })
-
   return (
-    <div className="container py-5" style={{ maxWidth: 460 }}>
+    <div className="container py-5" style={{ maxWidth: 440 }}>
       <div className="text-center mb-4">
-        <h1 className="h3 fw-semibold mb-1">TestPilot</h1>
+        <Logo size={64} />
+        <h1 className="h3 fw-semibold mt-3 mb-1">TestPilot</h1>
         <p className="text-secondary mb-0">Runs only the tests a code change can affect.</p>
       </div>
       <div className="card shadow-sm">
-        <div className="card-header bg-white">
-          <ul className="nav nav-tabs card-header-tabs">
-            <li className="nav-item">
-              <button type="button" className={`nav-link ${tab === 'signin' ? 'active' : ''}`} onClick={() => setTab('signin')}>
-                Sign in
-              </button>
-            </li>
-            <li className="nav-item">
-              <button type="button" className={`nav-link ${tab === 'register' ? 'active' : ''}`} onClick={() => setTab('register')}>
-                Create account
-              </button>
-            </li>
-          </ul>
-        </div>
         <div className="card-body p-4">
-          <ErrorAlert error={error} />
-          <form onSubmit={submit} noValidate={false}>
-            <div className="mb-3">
-              <label htmlFor="username" className="form-label">
-                {tab === 'signin' ? 'Username or email' : 'Username'}
-              </label>
-              <input id="username" className="form-control" autoComplete="username" required minLength={3} {...field('username')} />
+          <h2 className="h5 mb-3">Sign in</h2>
+          {params.get('error') === 'github' && (
+            <div className="alert alert-danger" role="alert">GitHub sign-in did not complete. Please try again.</div>
+          )}
+          {githubLogin === false ? (
+            <div className="alert alert-warning mb-0" role="alert">
+              GitHub sign-in is not configured on this server. The administrator needs to set <code>GITHUB_CLIENT_ID</code>{' '}
+              and <code>GITHUB_CLIENT_SECRET</code> (a GitHub OAuth App).
             </div>
-            {tab === 'register' && (
-              <div className="mb-3">
-                <label htmlFor="email" className="form-label">
-                  Email
-                </label>
-                <input id="email" type="email" className="form-control" autoComplete="email" required {...field('email')} />
-              </div>
-            )}
-            <div className="mb-3">
-              <label htmlFor="password" className="form-label">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                className="form-control"
-                autoComplete={tab === 'signin' ? 'current-password' : 'new-password'}
-                required
-                minLength={tab === 'register' ? 8 : 1}
-                {...field('password')}
-              />
-              {tab === 'register' && <div className="form-text">At least 8 characters.</div>}
-            </div>
-            <button type="submit" className="btn btn-primary w-100" disabled={busy}>
-              {busy ? 'Please wait…' : tab === 'signin' ? 'Sign in' : 'Create account'}
-            </button>
-          </form>
-          <div className="d-flex align-items-center my-3 text-secondary small">
-            <hr className="flex-grow-1" />
-            <span className="px-2">or</span>
-            <hr className="flex-grow-1" />
-          </div>
-          {githubLogin ? (
-            <a className="btn btn-outline-dark w-100" href="/oauth2/authorization/github">
-              Continue with GitHub
-            </a>
           ) : (
-            <p className="small text-secondary mb-0 text-center">
-              GitHub sign-in is not configured on this server. Ask the administrator to set up a GitHub OAuth App.
-            </p>
+            <a
+              className={`btn btn-dark w-100 d-flex align-items-center justify-content-center gap-2 py-2 ${githubLogin ? '' : 'disabled'}`}
+              href="/oauth2/authorization/github"
+              aria-disabled={!githubLogin}
+            >
+              {GITHUB_MARK}
+              Sign in with GitHub
+            </a>
           )}
           <p className="small text-secondary mt-3 mb-0">
-            GitHub credentials are entered only on GitHub's own page. TestPilot never sees your GitHub password.
+            You sign in on GitHub's own page; TestPilot never sees your GitHub password. It asks only to read your
+            profile and public repositories. Installing the workflow in a repository asks for permission separately, when
+            you use it.
           </p>
         </div>
       </div>

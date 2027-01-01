@@ -44,11 +44,23 @@ testpilot:
   github:
     web-url: ${GITHUB_WEB_URL:https://github.com}
     api-url: ${GITHUB_API_URL:https://api.github.com}
-    # GitHub OAuth App ("Sign in with GitHub"). Empty: GitHub sign-in is off, passwords still work.
+    # GitHub OAuth App. Required: "Sign in with GitHub" is the only way to use the dashboard.
     client-id: ${GITHUB_CLIENT_ID:}
     client-secret: ${GITHUB_CLIENT_SECRET:}
-    # "repo" is needed only to show private repositories' code; public ones need no scope.
+    # Asked at sign-in: who the user is, and the public repositories to choose from.
     scopes: ${GITHUB_SCOPES:read:user,user:email}
+    # Asked only when the user clicks "Install workflow", used once, then forgotten. "workflow" lets
+    # TestPilot write .github/workflows/testpilot.yml; use "repo,workflow" for private repositories.
+    install-scopes: ${GITHUB_INSTALL_SCOPES:public_repo,workflow}
+  # The workflow TestPilot installs in repositories.
+  workflow:
+    # The TestPilot GitHub Action it uses (owner/repo/path@ref).
+    action: ${TESTPILOT_ACTION:riyaa-tech/testpilot/action@main}
+    java-version: ${TESTPILOT_JAVA_VERSION:21}
+  # GitHub Actions OIDC: jobs prove which repository they run for with a token signed by GitHub.
+  oidc:
+    issuer: https://token.actions.githubusercontent.com
+    jwks-url: https://token.actions.githubusercontent.com/.well-known/jwks
   ml:
     url: ${TESTPILOT_ML_URL:http://localhost:8000}
     timeout-seconds: 15

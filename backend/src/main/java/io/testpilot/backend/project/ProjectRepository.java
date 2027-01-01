@@ -14,7 +14,9 @@ public class ProjectRepository {
 
     static final RowMapper<Project> ROW = (rs, i) -> new Project(rs.getLong("id"), rs.getLong("owner_id"),
             rs.getString("name"), rs.getString("repo_owner"), rs.getString("repo_name"),
-            rs.getString("default_branch"), rs.getString("token_hint"), rs.getObject("created_at", OffsetDateTime.class));
+            rs.getString("default_branch"), rs.getString("token_hint"), rs.getObject("created_at", OffsetDateTime.class),
+            rs.getString("workflow_status"), rs.getString("workflow_url"),
+            rs.getObject("workflow_updated_at", OffsetDateTime.class));
 
     private final JdbcClient db;
 
@@ -74,6 +76,19 @@ public class ProjectRepository {
     public void rotateToken(long id, String token) {
         db.sql("update projects set token_hash = :h, token_hint = :hint where id = :id")
                 .param("h", ProjectTokens.hash(token)).param("hint", ProjectTokens.hint(token)).param("id", id).update();
+    }
+
+    /** Every project for a repository (several users can add the same one). Oldest first. */
+    public List<Project> findByRepository(String repoOwner, String repoName) {
+        return db.sql("""
+                        select * from projects where lower(repo_owner) = lower(:ro) and lower(repo_name) = lower(:rn)
+                        order by id""")
+                .param("ro", repoOwner).param("rn", repoName).query(ROW).list();
+    }
+
+    public void setWorkflow(long id, String status, String url) {
+        db.sql("update projects set workflow_status = :s, workflow_url = :u, workflow_updated_at = now() where id = :id")
+                .param("s", status).param("u", url).param("id", id).update();
     }
 
     public void delete(long id) {

@@ -72,20 +72,21 @@ Needs Docker. From the repository root:
 docker compose up --build
 ```
 
-Open http://localhost:8081, choose **Create account**, then **Add project**. To try the whole flow
-without GitHub (real git repository in a temporary folder, real `mvn test`), with Java 21 and Maven
-installed:
+Open http://localhost:8081 and **Sign in with GitHub** (the only way in; set up the GitHub OAuth
+App first, see [docs/setup.md](docs/setup.md)). Then **Add project**, pick one of your repositories,
+and on its **Setup** tab click **Install workflow**: TestPilot adds the workflow file to the
+repository for you, and it needs no secrets.
+
+To try the whole flow without GitHub (real git repository in a temporary folder, real `mvn test`),
+with Java 21 and Maven installed:
 
 ```bash
 python3 e2e/run_local.py
 ```
 
 It makes 5 real commits to a copy of `examples/demo-shop`, runs the Action script for each, runs only
-the selected tests, and checks the results in TestPilot (28 checks). Then sign in to the dashboard
-with the username it prints and password `e2e-password-123` to look at the history.
-
-Setting up "Sign in with GitHub" and connecting a real GitHub repository:
-[docs/setup.md](docs/setup.md).
+the selected tests, and checks the results in TestPilot. Add `--owner YOUR_GITHUB_LOGIN` to put the
+project under your own account and see it in the dashboard.
 
 ## Development
 
@@ -108,4 +109,8 @@ CI (`.github/workflows/ci.yml`) runs all of these and then the end-to-end check 
 - **MongoDB, Kubernetes and GitHub webhooks are not used**: PostgreSQL holds everything; one Docker
   Compose file runs the system; the GitHub Action sends the update itself, before the tests run,
   which a webhook can't do.
-- **GitHub access tokens are never stored**: they stay in the user's session only.
+- **GitHub access tokens are never stored**: they stay in the user's session only; the token for
+  installing a workflow is forgotten right after the file is written.
+- **One workflow file per repository is still needed**: GitHub Actions only runs workflows stored in
+  the repository. TestPilot writes that file itself (one click, commit or pull request), and it
+  authenticates with GitHub's OIDC token, so there is no secret to set up.

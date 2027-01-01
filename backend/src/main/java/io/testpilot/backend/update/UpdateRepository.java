@@ -64,6 +64,16 @@ public class UpdateRepository {
         return db.sql("select project_id from updates where id = :id").param("id", updateId).query(Long.class).optional();
     }
 
+    /** The latest update with the same commit in each of the other given projects (same repository). */
+    public List<Long> sameCommitInOtherProjects(long updateId, List<Long> projectIds) {
+        return db.sql("""
+                        select distinct on (o.project_id) o.id from updates u
+                        join updates o on o.after_sha = u.after_sha and o.project_id <> u.project_id
+                        where u.id = :id and o.project_id in (:projects)
+                        order by o.project_id, o.id desc""")
+                .param("id", updateId).param("projects", projectIds).query(Long.class).list();
+    }
+
     public void replaceResults(long updateId, List<Map<String, Object>> classes) {
         db.sql("delete from test_results where update_id = :id").param("id", updateId).update();
         for (Map<String, Object> c : classes) {
@@ -131,24 +141,6 @@ public class UpdateRepository {
             r.put("results", results.get(id));
         }
         return rows;
-    }
-
-    /** Per test class: how often TestPilot selected it and when it last did. */
-    public Map<String, Object[]> selectionCounts(long projectId) {
-        Map<String, Object[]> out = new HashMap<>();
-        db.sql("""
-                        select t.test_class, count(*) as n, max(u.received_at) as last
-                        from selected_tests t join updates u on u.id = t.update_id
-                        where u.project_id = :p and t.source <> 'FULL_SUITE' group by t.test_class""")
-                .param("p", projectId)
-                .query((rs, i) -> out.put(rs.getString("test_class"),
-                        new Object[] {rs.getLong("n"), str(rs.getObject("last", OffsetDateTime.class))})).list();
-        return out;
-    }
-
-    public Optional<String> latestSha(long projectId) {
-        return db.sql("select after_sha from updates where project_id = :p order by received_at desc, id desc limit 1")
-                .param("p", projectId).query(String.class).optional();
     }
 
     private JsonNode tree(String s) {

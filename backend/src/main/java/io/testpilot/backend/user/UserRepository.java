@@ -10,18 +10,12 @@ import java.util.Optional;
 public class UserRepository {
 
     private static final RowMapper<AppUser> ROW = (rs, i) -> new AppUser(rs.getLong("id"), rs.getString("username"),
-            rs.getString("email"), rs.getString("password_hash"), (Long) rs.getObject("github_id"),
-            rs.getString("github_login"));
+            rs.getString("email"), (Long) rs.getObject("github_id"), rs.getString("github_login"));
 
     private final JdbcClient db;
 
     public UserRepository(JdbcClient db) {
         this.db = db;
-    }
-
-    public Optional<AppUser> findByLogin(String usernameOrEmail) {
-        return db.sql("select * from users where lower(username) = lower(:v) or lower(email) = lower(:v)")
-                .param("v", usernameOrEmail).query(ROW).optional();
     }
 
     public Optional<AppUser> findById(long id) {
@@ -42,18 +36,18 @@ public class UserRepository {
                 .query(Long.class).single() > 0;
     }
 
-    public AppUser create(String username, String email, String passwordHash, Long githubId, String githubLogin) {
+    public AppUser create(String username, String email, long githubId, String githubLogin) {
         long id = db.sql("""
-                        insert into users (username, email, password_hash, github_id, github_login)
-                        values (:u, :e, :p, :g, :gl) returning id""")
-                .param("u", username).param("e", email).param("p", passwordHash).param("g", githubId)
-                .param("gl", githubLogin).query(Long.class).single();
+                        insert into users (username, email, github_id, github_login)
+                        values (:u, :e, :g, :gl) returning id""")
+                .param("u", username).param("e", email).param("g", githubId).param("gl", githubLogin)
+                .query(Long.class).single();
         return findById(id).orElseThrow();
     }
 
-    public AppUser linkGithub(long userId, long githubId, String githubLogin) {
-        db.sql("update users set github_id = :g, github_login = :gl where id = :id")
-                .param("g", githubId).param("gl", githubLogin).param("id", userId).update();
+    /** Keeps the GitHub login up to date (it can be renamed on GitHub; the id never changes). */
+    public AppUser updateGithubLogin(long userId, String githubLogin) {
+        db.sql("update users set github_login = :gl where id = :id").param("gl", githubLogin).param("id", userId).update();
         return findById(userId).orElseThrow();
     }
 }

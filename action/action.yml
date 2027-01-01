@@ -12,8 +12,11 @@ inputs:
     description: TestPilot address, e.g. https://testpilot.example.com
     required: true
   token:
-    description: The project token from the TestPilot dashboard (store it as a repository secret)
-    required: true
+    description: >
+      Optional project token from the TestPilot dashboard (as a repository secret). Leave it out when the
+      workflow has "permissions: id-token: write": the job then proves its repository with a GitHub OIDC token.
+    required: false
+    default: ""
   build-tool:
     description: maven, gradle or auto (looks for pom.xml / build.gradle)
     default: auto

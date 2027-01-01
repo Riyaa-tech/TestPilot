@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../auth'
+import { Logo } from './Logo'
 
 export function Layout() {
   const { user, signOut } = useAuth()
@@ -8,7 +9,8 @@ export function Layout() {
     <>
       <nav className="navbar navbar-expand navbar-dark bg-dark">
         <div className="container-xl">
-          <Link className="navbar-brand fw-semibold" to="/projects">
+          <Link className="navbar-brand fw-semibold d-flex align-items-center gap-2" to="/projects">
+            <Logo size={26} />
             TestPilot
           </Link>
           <ul className="navbar-nav me-auto">

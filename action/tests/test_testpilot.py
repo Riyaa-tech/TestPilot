@@ -78,11 +78,39 @@ def test_none_mode_is_passed_through(monkeypatch, repo: Path):
 
 def test_unreachable_or_misconfigured_server_runs_everything(repo: Path):
     base = {"GITHUB_WORKSPACE": str(repo), "GITHUB_REPOSITORY": "dev/shop", "TESTPILOT_TOKEN": "tp_x"}
-    assert tp.select({**base})["mode"] == "FULL"
+    assert tp.select({**base})["reason"] == "not configured"
     assert tp.select({**base, "TESTPILOT_URL": "http://insecure.example.com"})["reason"] == "insecure url"
     out = tp.select({**base, "TESTPILOT_URL": "http://127.0.0.1:1", "TESTPILOT_ALLOW_HTTP": "1",
                      "TESTPILOT_TIMEOUT": "2"})
     assert out["mode"] == "FULL" and out["reason"] == "testpilot unavailable"
+
+
+def test_without_token_or_oidc_permission_everything_runs(repo: Path):
+    out = tp.select({"GITHUB_WORKSPACE": str(repo), "TESTPILOT_URL": "https://tp.example.com"})
+    assert out["mode"] == "FULL" and out["reason"] == "no authorization"
+
+
+def test_project_token_wins_otherwise_an_oidc_token_for_this_server(monkeypatch):
+    asked = []
+    real_oidc_token = tp.oidc_token
+    monkeypatch.setattr(tp, "oidc_token", lambda env, audience: asked.append(audience) or "eyJ.oidc.jwt")
+    assert tp.credential({"TESTPILOT_TOKEN": "tp_abc"}, "https://tp.example.com") == "tp_abc"
+    assert asked == []
+    assert tp.credential({"TESTPILOT_TOKEN": ""}, "https://tp.example.com") == "eyJ.oidc.jwt"
+    assert asked == ["https://tp.example.com"]
+    with pytest.raises(RuntimeError, match="id-token: write"):
+        real_oidc_token({}, "https://tp.example.com")
+
+
+def test_report_asks_for_a_fresh_credential(monkeypatch, tmp_path: Path):
+    sent = []
+    monkeypatch.setattr(tp, "oidc_token", lambda env, audience: "eyJ.fresh.jwt")
+    monkeypatch.setattr(tp, "post", lambda url, token, body, timeout: sent.append((url, token, body)) or (200, {}))
+    (tmp_path / "TEST-a.xml").write_text('<testsuite name="shop.ATest" tests="1" failures="0" errors="0" skipped="0"/>')
+    assert tp.report({"TESTPILOT_URL": "https://tp.example.com", "TESTPILOT_UPDATE_ID": "12",
+                      "TESTPILOT_REPORTS": str(tmp_path / "TEST-*.xml")}) == 0
+    assert sent[0][0] == "https://tp.example.com/api/actions/updates/12/results" and sent[0][1] == "eyJ.fresh.jwt"
+    assert sent[0][2]["classes"][0]["testClass"] == "shop.ATest"
 
 
 def test_parse_junit_sums_per_class(tmp_path: Path):

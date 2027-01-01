@@ -8,14 +8,10 @@ import { useUpdateEvents } from '../useUpdateEvents'
 import { HistoryTab } from './project/HistoryTab'
 import { SelectionsTab } from './project/SelectionsTab'
 import { SetupTab } from './project/SetupTab'
-import { SourceTab } from './project/SourceTab'
-import { TestsTab } from './project/TestsTab'
 
 const TABS = [
   { id: 'history', label: 'Update history' },
   { id: 'selections', label: 'Test selections' },
-  { id: 'source', label: 'Source code' },
-  { id: 'tests', label: 'Test suite' },
   { id: 'setup', label: 'Setup' },
 ] as const
 
@@ -29,7 +25,6 @@ export function ProjectPage() {
   const [updates, setUpdates] = useState<Update[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [refreshKey, setRefreshKey] = useState(0)
 
   const loadProject = useCallback(() => api<Project>(`/api/projects/${id}`).then(setProject, setError), [id])
   const loadUpdates = useCallback(() => api<Update[]>(`/api/projects/${id}/updates`).then(setUpdates, setError), [id])
@@ -42,7 +37,6 @@ export function ProjectPage() {
   // Live: when the GitHub Action reports a new update, reload the history.
   useUpdateEvents(id, (e) => {
     setNotice(`New code update analysed (${e.mode.toLowerCase()}).`)
-    setRefreshKey((k) => k + 1)
     void loadUpdates()
   })
 
@@ -91,8 +85,6 @@ export function ProjectPage() {
       </ul>
       {tab === 'history' && <HistoryTab project={project} updates={updates} />}
       {tab === 'selections' && <SelectionsTab project={project} updates={updates} />}
-      {tab === 'source' && <SourceTab project={project} refreshKey={refreshKey} />}
-      {tab === 'tests' && <TestsTab project={project} refreshKey={refreshKey} />}
       {tab === 'setup' && <SetupTab project={project} onChanged={loadProject} />}
     </>
   )

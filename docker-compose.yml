@@ -45,6 +45,9 @@ services:
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       GITHUB_SCOPES: ${GITHUB_SCOPES:-read:user,user:email}
+      GITHUB_INSTALL_SCOPES: ${GITHUB_INSTALL_SCOPES:-public_repo,workflow}
+      TESTPILOT_ACTION: ${TESTPILOT_ACTION:-riyaa-tech/testpilot/action@main}
+      TESTPILOT_JAVA_VERSION: ${TESTPILOT_JAVA_VERSION:-21}
     expose:
       - "8080"
 

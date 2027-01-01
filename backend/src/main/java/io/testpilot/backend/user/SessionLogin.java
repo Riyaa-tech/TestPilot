@@ -14,14 +14,16 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Component;
 
 /**
- * Puts a user into the HTTP session (after password or GitHub sign-in) and reads the GitHub token
- * of the current session. The GitHub token lives only in the session: it is never written to the
- * database.
+ * Puts a user into the HTTP session after GitHub sign-in, and reads GitHub tokens of the current
+ * session. GitHub tokens live only in the session: they are never written to the database.
  */
 @Component
 public class SessionLogin {
 
+    /** Sign-in: who the user is, and their public repositories. */
     public static final String REGISTRATION = "github";
+    /** Asked only to install the TestPilot workflow in a repository; the token is used once. */
+    public static final String INSTALL_REGISTRATION = "github-install";
 
     private final SecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
     private final OAuth2AuthorizedClientRepository clients = new HttpSessionOAuth2AuthorizedClientRepository();
@@ -41,9 +43,18 @@ public class SessionLogin {
         contexts.saveContext(context, req, res);
     }
 
-    /** The GitHub access token of this session, or null if the user has not connected GitHub in it. */
+    /** The sign-in GitHub token of this session, or null. */
     public String githubToken(HttpServletRequest req) {
-        OAuth2AuthorizedClient client = clients.loadAuthorizedClient(REGISTRATION, null, req);
+        return token(REGISTRATION, req);
+    }
+
+    public String token(String registration, HttpServletRequest req) {
+        OAuth2AuthorizedClient client = clients.loadAuthorizedClient(registration, null, req);
         return client == null ? null : client.getAccessToken().getTokenValue();
+    }
+
+    /** Forgets a token of this session (the install token, once it has been used). */
+    public void forget(String registration, HttpServletRequest req, HttpServletResponse res) {
+        clients.removeAuthorizedClient(registration, null, req, res);
     }
 }

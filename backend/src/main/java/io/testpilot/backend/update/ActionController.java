@@ -22,7 +22,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * The API the GitHub Action calls, authenticated with the project token.
+ * The API the GitHub Action calls. It authenticates with a GitHub Actions OIDC token (the workflow
+ * TestPilot installs: no secret needed) or with a project token ({@code tp_...}, manual setups).
  *
  * <pre>
  * POST /api/actions/updates                 code update record  -> tests to run
@@ -40,13 +41,15 @@ public class ActionController {
     private final UpdateService service;
     private final UpdateRepository updates;
     private final TestPilotProperties props;
+    private final GitHubOidc oidc;
 
     public ActionController(ProjectRepository projects, UpdateService service, UpdateRepository updates,
-                            TestPilotProperties props) {
+                            TestPilotProperties props, GitHubOidc oidc) {
         this.projects = projects;
         this.service = service;
         this.updates = updates;
         this.props = props;
+        this.oidc = oidc;
     }
 
     @PostMapping("/updates")
@@ -55,19 +58,25 @@ public class ActionController {
         if (req.getContentLengthLong() > props.maxRecordBytes()) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Update record too large");
         }
-        Project project = project(auth);
+        List<Project> targets = projects(auth);
         if (!UpdateRecord.SCHEMA.equals(record.schema())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported record schema: " + record.schema());
         }
-        if (record.repository() == null || !record.repository().equalsIgnoreCase(project.fullName())) {
+        String repository = targets.getFirst().fullName();
+        if (record.repository() == null || !record.repository().equalsIgnoreCase(repository)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "This token belongs to " + project.fullName() + ", not " + record.repository());
+                    "This authorization is for " + repository + ", not " + record.repository());
         }
         if (record.after() == null || !SHA.matcher(record.after()).matches()
                 || (record.before() != null && !record.before().isEmpty() && !SHA.matcher(record.before()).matches())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "before/after must be 40-character commit SHAs");
         }
-        UpdateService.Result result = service.process(project, record);
+        // Several users can have a project for the same repository: each gets the update in its history.
+        UpdateService.Result result = null;
+        for (Project project : targets) {
+            UpdateService.Result r = service.process(project, record);
+            result = result == null ? r : result;
+        }
         List<Map<String, Object>> tests = new ArrayList<>();
         for (SelectedTest t : result.selection().tests()) {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -97,8 +106,9 @@ public class ActionController {
     @PostMapping("/updates/{id}/results")
     public Map<String, Object> results(@RequestHeader(value = "Authorization", required = false) String auth,
                                        @PathVariable long id, @RequestBody Results body) {
-        Project project = project(auth);
-        if (updates.projectOf(id).filter(p -> p == project.id()).isEmpty()) {
+        List<Project> targets = projects(auth);
+        List<Long> ids = targets.stream().map(Project::id).toList();
+        if (updates.projectOf(id).filter(ids::contains).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Update not found for this project");
         }
         List<ClassResult> classes = body.classes() == null ? List.of() : body.classes();
@@ -115,14 +125,32 @@ public class ActionController {
                     "errors", c.errors(), "skipped", c.skipped(), "timeMs", c.timeMs()));
         }
         updates.replaceResults(id, rows);
+        for (long sibling : updates.sameCommitInOtherProjects(id, ids)) {
+            updates.replaceResults(sibling, rows);
+        }
         return Map.of("updateId", id, "classes", rows.size());
     }
 
-    private Project project(String auth) {
-        if (auth == null || !auth.startsWith("Bearer tp_")) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing project token");
+    /** The projects this request may report for: the token's project, or every project of the OIDC repository. */
+    private List<Project> projects(String auth) {
+        if (auth == null || !auth.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing authorization");
         }
-        return projects.findByToken(auth.substring("Bearer ".length()).trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown project token"));
+        String token = auth.substring("Bearer ".length()).trim();
+        if (token.startsWith("tp_")) {
+            return List.of(projects.findByToken(token)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown project token")));
+        }
+        if (!GitHubOidc.looksLikeJwt(token)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown authorization");
+        }
+        GitHubOidc.Identity id = oidc.verify(token);
+        String[] parts = id.repository().split("/", 2);
+        List<Project> found = projects.findByRepository(parts[0], parts[1]);
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No TestPilot project for " + id.repository()
+                    + ". Add it in the TestPilot dashboard.");
+        }
+        return found;
     }
 }
