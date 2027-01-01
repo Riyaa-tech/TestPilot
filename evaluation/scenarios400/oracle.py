@@ -118,6 +118,7 @@ def main() -> None:
     out = []
     for source, entries in by_repo.items():
         repo = Path(manifest["projects"][source]["repo"])
+        repo = repo if repo.is_absolute() else HERE / repo
         shas = sorted({e["after"] for e in entries} | {e["before"] for e in entries if e["before"]})
         print(f"{source}: {len(shas)} versions under JaCoCo", flush=True)
         cov = coverage(repo, shas)

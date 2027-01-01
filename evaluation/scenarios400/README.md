@@ -11,7 +11,8 @@ files and an operation, and their commit ids are placeholders. Nothing here is p
 | 1 | `materialize.py` | Builds 8 isolated local git repositories (no remote) and turns every scenario into one real commit that touches exactly the scenario's `changed_files`, with the push event's added / modified / removed actions. Fixed rules per operation (in the script). Needed files that don't exist yet are created in separate **prep commits** before the scenario commit (123 scenarios need one; reasons in `work/manifest.json`). |
 | 2 | `oracle.py` | Measures which test classes each scenario really impacts: JaCoCo line coverage of old and new version (rules C1-C6). Reviewed by hand before the replay: `oracle_review.md`. |
 | 3 | `replay.py` | Sends every scenario to the running TestPilot with the real GitHub Action script (`action/testpilot.py select`), in sequence order per project. Then, like the Action, runs the selected tests with Maven and reports the JUnit results (`testpilot.py report`). Also runs the full suite, for comparison. |
-| 4 | `analyze.py` | Metrics, CSV, charts. |
+| 3b | `offline_scores.py` | OFFLINE model-score reconstruction for every test (calibration only; never a selection). |
+| 4 | `analyze.py` | Metrics, `results/execution_results.csv`, `results/metrics.json`, `results/tables.md`, `results/charts/`. |
 
 Steps 1-2 and the metric definitions below were committed before step 3 ran.
 
@@ -37,11 +38,25 @@ Per scenario: S = test classes TestPilot selected (all tests for FULL, none for 
 - **False-negative rate** = Σ|O\S| / Σ|O|. **False-positive rate** = Σ|S\O| / Σ|A\O|.
 - **Safe scenario**: O ⊆ S (no missed test). **Exact**: S = O.
 - **Test-selection accuracy** (per scenario) = share of test classes classified correctly (selected and impacted, or not selected and not impacted); reported as mean.
-- **Time saved** = 1 − (wall time of the selected run) / (wall time of the full run), both `mvn clean test` from a clean checkout; also with surefire test time only. NONE = 0 s selected run.
+- **Time saved** = 1 − (wall time of the selected run) / (wall time of the full run), both Maven runs from a clean checkout (see deviation 1); also with surefire test time only. NONE = 0 s selected run.
 - **Latency**: backend analysis + selection time (`selections.duration_ms`) and end-to-end Action `select` time.
 - **Full-suite fallback frequency** = scenarios with mode FULL / all executed scenarios, broken down by reason.
 - **Agreement with the expected impact class**: TestPilot's observed class = NONE (no tests), FULL (mode FULL or all tests), TEST_ONLY (only test classes whose own file changed), WIDE (selected tests from more than one package), TARGETED (otherwise). Reported as a confusion matrix; the expected class is a broad label, not a test list.
 - Execution failures (TestPilot error, Action fallback, build failure) are counted separately from selections and never as passes.
 - Scenarios whose new version doesn't compile (the 19 deletes) are scored against oracle rule C6 and reported separately too.
+
+### Deviations from the plan above (made during the replay, stated here)
+
+1. **Maven command.** `mvn clean test` could not run offline (the clean plugin's dependencies were not in the
+   local Maven cache), so every run deletes `target/` and then runs `mvn -o -B -q test`. Same effect: every
+   run compiles from scratch.
+2. **Two levels of "selected".** The trial run on the first scenarios showed that for an empty selection
+   (SELECTIVE with 0 tests, as in the delete scenarios) the Action does not run zero tests: it switches to
+   the full suite (`outputs_for` in `action/testpilot.py`). So the pre-registered S ("tests TestPilot
+   selected") and "what the Action ran" differ in those cases. Both are reported:
+   - **executed** (headline): the tests the Action actually ran in the replay;
+   - **decision**: what TestPilot's backend decided and stored (the pre-registered S).
+   No metric definition changed; each is computed once per level. Measured times exist only for the
+   executed level.
 
 `work/` (git repos, coverage, raw results) is not committed; it is rebuilt by the scripts.
